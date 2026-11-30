@@ -60,6 +60,13 @@ test("createUser makes user retrievable", async () => {
 });
 ```
 
+## When no honest test is possible
+
+If the only test you can write for a behaviour mocks the thing it is meant to prove, or passes
+whatever the code does, don't write it. A test that can't fail gives false confidence and costs
+upkeep. Say in the report which behaviour has no test and what blocks one (no seam, a real
+service with no sandbox), so the gap is known.
+
 ## Test Data Isolation
 
 Each test creates the data it needs and doesn't depend on what other tests or a shared fixture

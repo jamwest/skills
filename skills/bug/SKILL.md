@@ -135,6 +135,10 @@ If a correct seam exists:
 4. Watch it pass.
 5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
 
+**Two failed fixes: attack the premise.** When a second fix fails the same check as the first, stop before a third. Write in one sentence what both fixes assumed to be true (the premise they share), then test that sentence with a probe, as in Phase 4. If it is false, go back to Phase 3 with it ruled out. A third fix on an untested premise fails the same way.
+
+A fix that only stops the crash (a guard, a default, a swallowed error) while the wrong value is still produced is not a fix. The Phase 1 loop must go green because the cause is gone.
+
 ## Phase 6 — Cleanup + post-mortem
 
 Required before declaring done:
