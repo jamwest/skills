@@ -23,12 +23,15 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   cadence that acts on the same data. Does each sibling get the change, or why not? For an action
   the subtask guards (a disabled button, a hidden control), list every way a user can trigger it:
   the button, Enter in a form field, a keyboard shortcut, a URL. Is each one guarded?
+  For each link a new screen shows, which flag and permission guard the page it opens? Does the new
+  screen's own guard cover them, or does the link change when they are off?
 - **Review:** for each entry point the diff adds or changes (server function, route handler,
   exported function), list its outcome branches (e.g. created, linked, restored, refused). Flag any
   branch that skips a step its sibling branches do: saving an answer, crediting, writing the
   session, recording an audit. For each guard the diff adds to a control (disabled, hidden), try
   the other triggers: press Enter in a field of the same form, submit the form directly. Flag an
-  action the guard was meant to stop that still runs.
+  action the guard was meant to stop that still runs. For each link the diff adds, read the target
+  route's guard. Flag a link shown to someone the target refuses or 404s.
 
 ## (b) Repeats and partial failure
 
@@ -89,10 +92,14 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
 ## (g) Widened sets
 
 - **Plan:** does the subtask extend a rule from one member to a set (every form, role, tenant)?
-  List the members.
+  List the members. When the ticket names a kind of record (tests, reviews, questionnaires,
+  active patients), find the rule the code already uses to pick that set: grep the shared types
+  for a predicate or enum. Use it, or say why not. Don't copy the ticket's wording into a new
+  filter.
 - **Review:** when the diff extends a rule from one member to a whole set, check every member of
   the set, not just the one the tests use. Also check that a member outside the set is still
-  refused.
+  refused. For each filter the diff adds, search for an existing predicate or enum for the same
+  set. Flag a filter that repeats it or picks a different set.
 
 ## (h) Go back and change
 
@@ -126,10 +133,13 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
 ## (k) Audit
 
 - **Plan:** for each write, who is recorded as doing it (actor id and accessor type), on every
-  path, including system jobs and staff acting for someone else?
+  path, including system jobs and staff acting for someone else? For each read that writes an
+  audit row, list every way the read runs again without a new visit: window focus, reconnect,
+  retry after an error, a remount, a polling interval. Which of them should write a row?
 - **Review:** for each write the diff adds or changes, check what the audit or history row records
   as the actor. Flag a missing audit row on one path but not its siblings, and a row that records
-  the wrong actor or accessor type.
+  the wrong actor or accessor type. For an audited read, check the client query's refetch and
+  retry options against the defaults. Flag any repeat the plan didn't mean to audit.
 
 ## (l) Every caller and screen
 
@@ -139,9 +149,14 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   behind a flag, for some tenants or for some roles, what happens to everyone outside it? When the
   subtask renames a thing, list the old name's uses across the whole repo: code, comments, docs,
   the glossary, not only the files in the subtask.
+  For each value the browser works out (today's date, "overdue", a shown name), is it still right
+  when the page stays open past midnight or through sleep? Is it right with each display flag on
+  and off? Search and sort must use the same value the screen shows.
 - **Review:** grep every caller of each changed function and every place that shows the changed
   value. Flag a caller or screen that now shows the wrong thing or still follows the old rule.
   For a removal or replacement, read the replacement's gate (flag, tenant setting, role) and flag
   any user who had the old behaviour and gets neither. For a rename, grep the old name across the
   whole repo, including comments and docs in files the diff doesn't touch, and flag every use that
-  now names something that no longer exists.
+  now names something that no longer exists. For a date or time worked out once in the browser,
+  flag a page that keeps the old value after midnight or sleep. For a search or sort on a display
+  value, flag one that ignores a flag the display obeys.
