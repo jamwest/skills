@@ -57,6 +57,13 @@ heuristics — explore organically and note friction:
 Apply the **deletion test** to anything you suspect is shallow: imagine deleting it. If complexity
 vanishes, it's a pass-through. If complexity reappears across N callers, it was earning its keep.
 
+**CRAP pass.** Run `<skill-dir>/../review/gates.sh crap -- --use-existing-coverage` over the
+scoped area (add its path after `--`; see [gates.md](../review/gates.md)). Use `--no-coverage`
+when no coverage report is on disk: don't run a whole suite for this scan. The functions at the
+top of the table are complex and little tested. Several in one module is evidence for a
+candidate there, and the scores go in its entry. One high score alone is a function to split,
+not a deepening opportunity. Skip this pass when it prints `gates: not installed`.
+
 **TypeScript pass.** If the repo is TypeScript (`tsconfig.json` present), let import-graph
 violations feed candidates directly, not just this scan's summary:
 

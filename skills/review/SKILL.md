@@ -72,6 +72,7 @@ Every prompt must end with: _"Do not invoke `/review` or spawn additional agents
 
 - The full diff command and commit list.
 - The contents of `CONTRIBUTING.md`'s "Coding standards" section (or a note that none exist), **plus the smell baseline from step 3** pasted in full — the sub-agent has no other access to it.
+- The output of `<skill-dir>/gates.sh dry --since <fixed-point>` and `<skill-dir>/gates.sh crap --since <fixed-point>` (see [gates.md](./gates.md)), run by you before spawning. Tell the sub-agent each duplicate pair is a candidate for **Duplicated Code** and each function over the CRAP threshold a candidate for a split or a missing test: it confirms or dismisses each by reading the hunk. If either printed `gates: not installed`, leave it out and put **Gates not installed** in the report.
 - The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** — include:

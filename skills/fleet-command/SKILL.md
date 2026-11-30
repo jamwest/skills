@@ -256,7 +256,10 @@ running keep going regardless of the answer — only *dispatching new work* paus
 The plan put shared code into seam subtasks before any agent started. Check that it held. Once
 every subtask has finished, spawn one fresh subagent (`model: sonnet`) over the combined diff (the top of the stack,
 or a local merge of every subtask branch built as in *Merging a base*), with the run file's Seams
-section. Ask it to report:
+section. First run `<skill-dir>/../review/gates.sh dry --since <base>` in that checkout, where
+`<base>` is the commit the fleet branched from (see [gates.md](../review/gates.md)), and give
+the subagent its output: each pair is a candidate to confirm or dismiss, not a finding yet. Ask
+it to report:
 
 - Logic written more than once across subtasks (two formatters, two lookups, two types for one
   thing), with file:line for each copy

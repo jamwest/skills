@@ -153,6 +153,20 @@ Rules per cycle:
   abstractions, no touching code from earlier cycles or existing files — that's step 5.
 - Run the full test suite after each GREEN and each TIDY to confirm no regressions
 
+**Mutation gate.** Once every behaviour is green, run
+`<skill-dir>/../review/gates.sh mutate --since <start-sha> -- --test-command "<the suite command>"`
+(see [gates.md](../review/gates.md)). It makes each change the hand check makes and runs the
+suite:
+
+- A **survivor** is a decision no test pins. Change the test data or add the test until it is
+  killed. Never weaken the code to kill it.
+- An **uncovered** site is code no test runs. Test it, or delete it if nothing needs it.
+
+When the gate ran, the per-cycle hand check is needed only for decision lines it lists no site
+for (a sort order, an argument passed on, a refetch option). When it prints
+`gates: not installed`, the hand check covers every decision line, and the report says
+**Gates not installed**.
+
 ### 5. Make it right
 
 All acceptance criteria are covered and the suite is green. The seams came from the plan, before
@@ -168,7 +182,13 @@ the code, so this step is a check, not a redesign. Over the whole diff (`git dif
   [interface-design.md](./interface-design.md)). Code the task didn't add gets nothing beyond a
   small tidy in a file already touched.
 - **Second copy?** If the diff adds a second copy of something that already exists (a lookup, a
-  formatter, a type), point both at one shared version. That file is off-list: note it.
+  formatter, a type), point both at one shared version. That file is off-list: note it. Run
+  `<skill-dir>/../review/gates.sh dry --since <start-sha>` first: each pair it prints has one
+  side in this diff. It compares structure only, so still look for a second type or constant
+  yourself.
+- **Complex and untested?** Run `<skill-dir>/../review/gates.sh crap --since <start-sha>`. For
+  each function this task added that is over the threshold, split it or test the branches no
+  test reaches. A function the task only touched goes in the report, not in the diff.
 
 A seam the plan missed (the change grew because each caller wires the same thing) is not built
 here. If it pushes the file list over budget, step 7 stops for a re-plan. If not, name it in the
@@ -362,6 +382,8 @@ Report:
 - Decisions, in the Chose / Why / Impact form above
 - **Questions**: open entries in the questions file, or "none"
 - Make it fast: what was optimised and the measurement, or that it was skipped and why
+- **Gates**: mutants killed and survivors left (each with its reason), duplicate pairs and
+  functions over the CRAP threshold left, or "Gates not installed"
 - Anything reverted by step 7 as out of scope
 - **PR**: the draft PR link, and which ready checks still fail
 

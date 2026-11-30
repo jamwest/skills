@@ -45,6 +45,9 @@ Read each target file and check it against the five categories below. Like `revi
   - A fallback or empty-state assertion that also passes while loading, with no wait for the failure or result first.
   - A mock that returns a shape the real dependency never returns (missing `id`, wrong type), so the code path that uses it isn't the one production runs.
   - A behaviour the diff adds (an option, a field on a second query, a second component variant) with no test at all.
+  - A test that would still pass if every function it calls returned nothing.
+
+  When the scope is a git ref, run `<skill-dir>/../review/gates.sh mutate --since <fixed-point>` before reading the tests (see [gates.md](../review/gates.md)). Each survivor it reports is a **High** blind-test finding: name the mutated line and the test file that should have caught it. Each uncovered site is the "no test at all" case. If it prints `gates: not installed`, or the baseline tests fail, say so in the report and scan by reading alone.
   → Fix: change the data or the assertion so the test goes red when the line is removed, and say which line to delete to check it.
 
 ### 3. Rate confidence per finding
