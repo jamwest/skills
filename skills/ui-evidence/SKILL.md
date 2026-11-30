@@ -73,6 +73,13 @@ as noise and bury the one that matters.
 You need concrete URLs, which often means finding real IDs first (a patient, an order,
 a record). Get them by navigating the app's own list/search pages rather than guessing
 IDs, and reuse them across shots so the report reads coherently.
+
+**Data for the shots.** When the screen needs data the local database doesn't have, make it
+the way the app does: through the app's own screens, its seed scripts, or the same shapes its
+create paths write (the coded catalogue entries, task kinds and labels the product offers).
+Don't make up names or free-text values a user couldn't create today. A shot of data the
+product can't produce proves nothing about the product. When you script data, say so in the
+PDF summary: what was added, how, and that it was removed afterwards.
  
 ## Step 3 — Drive a browser
  
@@ -189,7 +196,16 @@ await page.close();
 ```
  
 `goto`, `type` (real key events, not assigned `.value`), `click`, `evaluate`, `sleep`,
-`shot` and `close`. Pass `viewport` to `open()` when a phone is the wrong shape.
+`resize`, `shot` and `close`. Pass `viewport` to `open()` when a phone is the wrong shape.
+
+When the repo's sign-in helper gives you a session cookie rather than a browser, pass it
+to `open()` as `cookies: [{ name, value, url, httpOnly: true, sameSite: 'Lax' }]` (the CDP
+`Network.setCookie` shape). The page then loads signed in, with no password typed.
+
+A screenshot covers the window, not the page. Many apps scroll inside a layout panel, so
+the page never grows past one screen and the bottom of a long list is cut off. Before a
+shot of a long page, call `page.resize(height)` with a height that fits it all, then check
+the PNG shows the last element.
  
 Why prefer it, so the choice is not arbitrary:
  

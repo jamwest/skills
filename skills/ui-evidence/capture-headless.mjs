@@ -54,7 +54,7 @@ function listeningOn(chrome) {
   });
 }
 
-export async function open({ out = '.claude/ui', viewport = kViewport, chromePath = kChrome } = {}) {
+export async function open({ out = '.claude/ui', viewport = kViewport, chromePath = kChrome, cookies = [] } = {}) {
   await mkdir(out, { recursive: true });
   const profile = await mkdtemp(join(tmpdir(), 'ui-evidence-'));
 
@@ -110,6 +110,7 @@ export async function open({ out = '.claude/ui', viewport = kViewport, chromePat
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { mobile: true, ...viewport });
+  for (const cookie of cookies) await send('Network.setCookie', cookie);
 
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await send('Runtime.evaluate', {
@@ -162,6 +163,11 @@ export async function open({ out = '.claude/ui', viewport = kViewport, chromePat
       await writeFile(file, Buffer.from(data, 'base64'));
       console.log('shot', file);
       return file;
+    },
+
+    resize: async (height) => {
+      await send('Emulation.setDeviceMetricsOverride', { mobile: true, ...viewport, height });
+      await sleep(300);
     },
 
     // The box to draw on a screenshot, in CSS pixels of the page. Read it in
