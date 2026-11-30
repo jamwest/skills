@@ -62,11 +62,27 @@ npx skills add jamwest/skills --skill <skill-name> -g -a claude-code -y
 
 Re-run the same install command to pull the latest version of any skill.
 
+## Quality gates (optional)
+
+```bash
+./scripts/install-gates.sh
+```
+
+Installs [crapper](https://github.com/unclebob/crapper), [dryer](https://github.com/unclebob/dryer)
+and [mutator](https://github.com/unclebob/mutator) to `~/.local/share/ub-tools/` (needs `uv` or
+Python 3.11+) and adds the files they write to your global gitignore. Once installed, `implement`,
+`review`, `brittle-tests`, `fleet-command` and `deepen` use them on any repo, with nothing added
+to that repo. Without them, each skill falls back to its manual check. See
+[skills/review/gates.md](skills/review/gates.md).
+
 ## Inspiration
 
 Several skills here started from [mattpocock/skills](https://github.com/mattpocock/skills).
 See [docs/mattpocock-mapping.md](docs/mattpocock-mapping.md) for the lineage — what's adapted,
 what's original here, and what from his repo is still worth a look.
+
+The quality gates, and a few rules in `bug` and `implement`, come from
+[unclebob/ub-mode](https://github.com/unclebob/ub-mode).
 
 ## License
 
