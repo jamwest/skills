@@ -32,6 +32,12 @@ gates.sh <crap|dry|mutate> [--since <ref>] [-- <tool args>...]
 - **`crap` runs the repo's coverage command** and replaces the last coverage report. Add
   `-- --no-coverage` for complexity only, or `-- --use-existing-coverage` to read a report
   already on disk.
+- **In an npm workspace, `gates.sh` writes the coverage itself.** For `crap` and `mutate` it runs
+  Vitest with LCOV in each changed package that has a `vitest.config.*`, then passes
+  `--use-existing-coverage`. Left to themselves, the tools miss the hoisted coverage provider, run
+  `npm install` inside the package (which moves the whole tree away from the lockfile), and score
+  everything 0%. When every site still reads 0% or "uncovered", don't trust the gate: say so, and
+  run `npm ci` if anything installed packages.
 - **A result is a candidate.** A duplicate pair can be two things that only look alike. A survivor
   can be an equivalent mutant (the change makes no observable difference). Read the code before
   acting, and say which you dismissed and why.
