@@ -125,8 +125,10 @@ For each subtask in the current layer, up to the concurrency cap at a time:
    when it could have checked. Do the same for every worktree this skill makes, including
    any merge built for step 7.
 
-   Then install dependencies in the worktree with the repo's package manager (`npm install`,
-   `pnpm install`, `uv sync`…), and restore the lockfile if the install rewrote it. Without
+   Then install dependencies in the worktree exactly as the lockfile says (`npm ci`,
+   `pnpm install --frozen-lockfile`, `uv sync --locked`…). Not `npm install`: it can resolve
+   newer versions than the lockfile, and restoring the lockfile afterwards doesn't undo what
+   it installed, so tests fail for reasons unrelated to the change. Without
    this, a monorepo's workspace imports resolve up to the main working copy's dependency
    folder and from there to the main copy's packages, so typecheck and tests pass against the
    base branch's code, not the subtask's. Every check the agent reports is then worthless.

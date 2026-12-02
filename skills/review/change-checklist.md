@@ -53,6 +53,10 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
 - **Plan:** for each stored state or enum value the subtask shows, counts or branches on, which
   code writes it (including other apps)? Does a writer really leave it in place in the situation
   the screen says it stands for?
+  For each column the subtask writes a new kind of value into (a value that is unverified, typed by
+  someone else, or made by a new path), grep every reader of that column across all apps and
+  packages. Say what each reader does with the new value: show it, text it, match on it, or
+  suppress something by it.
 - **Review:** for each stored state or enum value the diff displays, counts or branches on, find
   every place that writes it, including code outside the diff and in other apps (grep the column or
   value). For the situation the UI or docs say the value stands for, confirm a writer actually
@@ -152,6 +156,9 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   For each value the browser works out (today's date, "overdue", a shown name), is it still right
   when the page stays open past midnight or through sleep? Is it right with each display flag on
   and off? Search and sort must use the same value the screen shows.
+  For changed copy, list every state that renders it (each branch of the component, with and
+  without the record's data), and check the words are true in each. Copy that says what will
+  happen ("saved", "sent", "kept") is often true in one branch only.
 - **Review:** grep every caller of each changed function and every place that shows the changed
   value. Flag a caller or screen that now shows the wrong thing or still follows the old rule.
   For a removal or replacement, read the replacement's gate (flag, tenant setting, role) and flag
@@ -159,4 +166,5 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   whole repo, including comments and docs in files the diff doesn't touch, and flag every use that
   now names something that no longer exists. For a date or time worked out once in the browser,
   flag a page that keeps the old value after midnight or sleep. For a search or sort on a display
-  value, flag one that ignores a flag the display obeys.
+  value, flag one that ignores a flag the display obeys. For changed copy, find every branch that
+  renders it and flag one where the words are false.

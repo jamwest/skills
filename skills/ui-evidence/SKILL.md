@@ -64,8 +64,10 @@ rule of thumb.
 fields or cards, or changes the next screen, take one shot per option, not just the
 one the change is about. Example: a gender choice where only "Another" shows a text
 box needs a shot of "Male" and of "Female" too, so the reviewer sees what each
-option shows. A changed existing card needs every state it can be in. The shot you
-skipped is often the one that shows the design is wrong.
+option shows. A changed existing card needs every state it can be in. Changed copy
+needs a shot in every state that renders it: a hint that says "saved" may also show in a
+state where nothing is saved. The shot you skipped is often the one that shows the
+design is wrong.
  
 Keep it tight — 2 to 5 shots proves most changes. Ten near-identical screenshots read
 as noise and bury the one that matters.
