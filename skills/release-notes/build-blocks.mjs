@@ -34,6 +34,39 @@ function pair(color, heading, subtitle, body) {
   return [head, { fallback: heading, blocks: body }];
 }
 
+function demoMessage() {
+  const md = (s) => s.replaceAll(/\*\*(.+?)\*\*/g, "*$1*");
+  const header = (text) => ({ type: "header", text: { type: "plain_text", text, emoji: true } });
+  const title = notes.title ?? "Updated in demo";
+  const blocks = [
+    header(`:test_tube: ${title} — ${notes.date}`),
+    context(notes.intro ?? "Here is what changed, and where to go to see it."),
+  ];
+  for (const app of notes.apps ?? []) {
+    blocks.push({ type: "divider" }, header(`${app.icon ?? ""} ${app.name}`.trim()));
+    if (app.url) {
+      const host = app.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      blocks.push(context(`:link: <${app.url}|${host}>`));
+    }
+    for (const item of app.items) {
+      blocks.push(section(`*${item.title}*\n${md(item.body)}`));
+      if (item.tryIt) blocks.push(context(`↳ *Try it:* ${md(item.tryIt)}`));
+    }
+  }
+  if (notes.behindTheScenes?.length) {
+    blocks.push(
+      { type: "divider" },
+      context(`:gear: *Behind the scenes (nothing new to see)*\n${bullets(notes.behindTheScenes)}`),
+    );
+  }
+  return { text: `${title} — ${notes.date}: ${notes.summary}`, blocks, attachments: [] };
+}
+
+if (notes.format === "demo") {
+  writeFileSync(output, `${JSON.stringify(demoMessage(), null, 2)}\n`);
+  process.exit(0);
+}
+
 const attachments = [];
 if (notes.live?.length) {
   attachments.push(

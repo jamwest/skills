@@ -1,6 +1,6 @@
 ---
 name: release-notes
-description: Generate high-level, Slack-postable release notes summarizing the changes between two branches (typically development -> main) for a non-technical audience (CEO, demoers). Splits what is live for everyone from work still behind a feature flag or not yet set up, so unreleased features still show progress. Use when the user asks for release notes, a "what's new" summary, or wants to announce a deploy in Slack.
+description: Generate high-level, Slack-postable release notes summarizing the changes between two branches (typically development -> main) for a non-technical audience (CEO, demoers). Two formats - "release" splits what is live for everyone from work still behind a feature flag or not yet set up, so unreleased features still show progress; "demo" ("Updated in demo") lists what people will see or what flows change, per app, with a "Try it" line saying where to go in the demo site. Use when the user asks for release notes, a "what's new" summary, "updated in demo" notes, or wants to announce a deploy in Slack.
 subagent-role: scout
 model: sonnet
 argument-hint: "optional branch range and/or release status override (e.g. 'staging..main', 'status: Live')"
@@ -9,6 +9,11 @@ argument-hint: "optional branch range and/or release status override (e.g. 'stag
 # Release Notes
 
 This skill produces a short, copy-pasteable Slack message summarizing a release. The audience is the CEO and people demoing the product — not engineers. Every bullet should read as a user-facing outcome, not an implementation detail.
+
+## Choose the format
+
+- **release** (default): the Process below, for a deploy announcement.
+- **demo**: when the user says "updated in demo", "demo release notes", or that they are turning the flags on in demo so people can try the changes. Follow the Process for steps 1–3, then **Demo format** below instead of steps 4–7.
 
 ## Process
 
@@ -42,6 +47,46 @@ This skill produces a short, copy-pasteable Slack message summarizing a release.
 8. Show the draft in the text format below and stop. Wait for the user to approve or change it.
 
 9. Once the draft is approved, offer to post it to Slack as Block Kit (see **Posting to Slack**). Never post without the user saying so. If Slack isn't set up, the approved text is the final output.
+
+## Demo format
+
+The goal is "here is what changed, go check it out". Earlier notes were either too high level or too low level. Each item says what someone will notice and where to look.
+
+1. Ask the user which feature flags will be on in demo, unless they have said. A flagged change goes in only if its flag will be on. If a flag will be off and that is itself a visible change (for example a step that disappears), write the item from the demo state and say what prod does.
+2. Keep only changes someone will see, or flows that behave differently. A change that should look the same (a new engine under the same screens) goes in only as a "please check it looks the same" item. A visible change that the demo data cannot show (for example, a single-clinic rule when demo has several clinics) goes in Behind the scenes, and says why it cannot be seen in demo. Ask the user when you are not sure what the demo data has.
+3. Group by app, using the product names and demo sites. For this repo:
+   - **Groov Health Professional** (the portal), `:stethoscope:`, https://pho-hcp.demo.groovnow.com
+   - **Groov Health** (the patient app), `:iphone:`, https://myhealth.demo.groovnow.com
+4. Write each item as:
+   - a bold headline that names the visible change ("Find a patient by date of birth")
+   - one or two sentences on what is different, compared with before, in screen words the reader will see
+   - a "Try it" line: where to go and what to do ("Patients, then search with a date of birth only")
+5. Put everything else in **Behind the scenes**: one short line each, still plain words, no mechanism.
+6. Plain language for readers with English as a second language: short sentences, no idioms. No ticket or PR numbers, file paths or flag slugs.
+7. Show the draft as markdown (`## <app>`, `**<headline>**`, body, `_Try it:_ …`, then a `Behind the scenes` list), and stop for approval.
+
+For Slack, write a notes file with `"format": "demo"` and build it with the same script. It gives a header, then per app a divider, an app header and its site link, each item as a section with its "Try it" in small grey text, and Behind the scenes as a grey list at the end. No coloured side bars.
+
+```json
+{
+  "format": "demo",
+  "date": "December 3, 2026",
+  "summary": "what changed and where to see it",
+  "apps": [
+    {
+      "name": "Groov Health Professional",
+      "icon": ":stethoscope:",
+      "url": "https://pho-hcp.demo.groovnow.com",
+      "items": [
+        { "title": "Find a patient by date of birth", "body": "Patient search now has …", "tryIt": "Patients, then search with a date of birth only." }
+      ]
+    }
+  ],
+  "behindTheScenes": ["…"]
+}
+```
+
+`title` (default "Updated in demo") and `intro` (default "Here is what changed, and where to go to see it.") are optional. Preview and post as below.
 
 ## Posting to Slack
 
