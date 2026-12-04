@@ -159,6 +159,9 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   For changed copy, list every state that renders it (each branch of the component, with and
   without the record's data), and check the words are true in each. Copy that says what will
   happen ("saved", "sent", "kept") is often true in one branch only.
+  For each value a screen renders from the router location (path, search, history state), what
+  does the screen show while the next page is still loading? The location changes as soon as a
+  navigation starts, before the next page shows.
 - **Review:** grep every caller of each changed function and every place that shows the changed
   value. Flag a caller or screen that now shows the wrong thing or still follows the old rule.
   For a removal or replacement, read the replacement's gate (flag, tenant setting, role) and flag
@@ -167,4 +170,6 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   now names something that no longer exists. For a date or time worked out once in the browser,
   flag a page that keeps the old value after midnight or sleep. For a search or sort on a display
   value, flag one that ignores a flag the display obeys. For changed copy, find every branch that
-  renders it and flag one where the words are false.
+  renders it and flag one where the words are false. For a value rendered from the router location
+  (path, search, history state), start a navigation to a slow page and flag a screen that changes
+  before the next page shows.
