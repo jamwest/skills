@@ -45,6 +45,12 @@ Run all of these, even when the user gave concerns:
   When you find one, name the seam: what splits from what, and what each caller then composes. Ask for it as its own `refactor` commit before the feature commit, and mark it **blocking**. The point is to teach how to build for the next caller, not just to approve this one. Leave it non-blocking only when the module has exactly one caller and no second one is planned.
 - **Smell baseline.** Apply the smells in step 3 of [/review](../review/SKILL.md), with its rules: the repo's own standards override, and each smell is a judgement call.
 - **Repo standards.** Apply `CONTRIBUTING.md`'s coding standards and the memory or steering rules that cover this area (coverage allowlists, comment policy, package boundaries).
+- **Code comments.** Read the Comments section of `CONTRIBUTING.md`. Then list every comment line the diff adds, including `/** */` doc comments on functions and types. Judge each one on its own:
+  - **Keep** a comment that says something the code cannot: a domain rule, a constraint from outside the codebase, or a deliberate choice that someone would "simplify" and break.
+  - **Remove** a comment that says again what the name, signature or return type already says. A doc comment that only puts the function name into a sentence is one of these.
+  - When two comments are stacked on one declaration, judge each separately. Don't treat them as one block.
+
+  Put all the removals in one comment, anchored on the first one, and list the others by function name and file.
 - **Existing comments.** Don't repeat a point a bot or reviewer already made. If you have something to add, reply in their thread. If a commit seems to fix an existing comment, say whether you checked it.
 
 ### 4. Summarise
