@@ -6,6 +6,10 @@ set -euo pipefail
 # mutator reads ../crapper, so the three tools must stay siblings in one directory.
 # skills/review/gates.sh looks for them in the same directory this script installs to.
 #
+# Patches in scripts/patches/<tool>/*.patch are applied after each clone or update. The clone
+# is reset first, so a rerun reapplies them cleanly. A patch that no longer applies is
+# reported and skipped; check whether upstream now does the same thing, then delete it.
+#
 # Usage:
 #   ./scripts/install-gates.sh [options]
 #
@@ -39,15 +43,26 @@ if [[ "$REMOVE" == 1 ]]; then
   exit 0
 fi
 
+PATCHES="$(cd "$(dirname "$0")" && pwd)/patches"
+
 mkdir -p "$DIR"
 for tool in "${TOOLS[@]}"; do
   if [[ -d "$DIR/$tool/.git" ]]; then
+    git -C "$DIR/$tool" reset --hard --quiet
     git -C "$DIR/$tool" pull --ff-only --quiet
     echo "updated   $tool @ $(git -C "$DIR/$tool" rev-parse --short HEAD)"
   else
     git clone --quiet "https://github.com/unclebob/$tool" "$DIR/$tool"
     echo "installed $tool @ $(git -C "$DIR/$tool" rev-parse --short HEAD)"
   fi
+  for patch in "$PATCHES/$tool"/*.patch; do
+    [[ -f "$patch" ]] || continue
+    if git -C "$DIR/$tool" apply "$patch"; then
+      echo "patched   $tool with $(basename "$patch")"
+    else
+      echo "warning: $(basename "$patch") no longer applies to $tool; skipped" >&2
+    fi
+  done
   # Each tool's launcher builds .venv with whatever `python3` is, and the tools need 3.11+.
   # Build it here so a too-old default python fails at install, not inside a skill run.
   if ! "$DIR/$tool/.venv/bin/python" -c "import $tool" 2>/dev/null; then

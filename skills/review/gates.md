@@ -26,6 +26,15 @@ gates.sh <crap|dry|mutate> [--since <ref>] [-- <tool args>...]
 - **Give `mutate` the test command** the skill already ran: `-- --test-command "<command>"`. Its
   default for TypeScript is `npm test` in the nearest `package.json`, which is wrong for most
   monorepos. The baseline must pass before any mutant runs.
+- **In an npm workspace, give `mutate --since` no test command.** Each mutant runs in a copy of
+  the repo where most files are links, so turbo, `--root` and commands that run several packages
+  fail there. `gates.sh` runs each changed file in a Vitest package on its own, with
+  `cd <package> && npx vitest related --run <file>`. If you do pass a command, it must `cd` into
+  the one package that owns every file in the run.
+- **Gate failed to build is not "not installed".** `gates: build failed: <error>` means mutator
+  could not run the unmutated tests in its copy, and nothing was measured. Say **Gate failed to
+  build** in the report with that error line, then do the manual step. Don't call it "can't
+  build" or leave it out: the next run needs the error to find the cause.
 - **`mutate` is slow the first time** (one suite run per mutant) and cheap after: it reruns only
   survivors and functions whose text changed. Add `-- --scan` to list sites without running
   tests.

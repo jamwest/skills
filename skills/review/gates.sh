@@ -54,7 +54,7 @@ if [ -f "$HOME/runs/$repo/gates.env" ]; then
 fi
 
 list="$(mktemp)"
-trap 'rm -f "$list" "$list.pkgs"' EXIT
+trap 'rm -f "$list" "$list.pkgs" "$list.rest" "$list.out"' EXIT
 if [ -n "$since" ]; then
   git rev-parse --verify --quiet "$since^{commit}" >/dev/null || {
     echo "gates: not a commit: $since" >&2
@@ -77,15 +77,22 @@ fi
 # node_modules. Hoisting puts it at the root, so they run `npm install` in the package, which
 # re-resolves the whole tree away from the lockfile and still scores 0%. Write the coverage
 # here instead and pass --use-existing-coverage.
+in_workspace() { grep -q '"workspaces"' package.json 2>/dev/null; }
+
+package_of() {
+  d="$(dirname "$1")"
+  while [ "$d" != "." ] && [ ! -f "$d/package.json" ]; do d="$(dirname "$d")"; done
+  printf '%s\n' "$d"
+}
+
 workspace_coverage() {
-  grep -q '"workspaces"' package.json 2>/dev/null || return 1
+  in_workspace || return 1
   case " $* " in
     *" --no-coverage "* | *" --use-existing-coverage "* | *" --reuse-coverage "* | *" --coverage-command "*) return 1 ;;
   esac
   if [ -n "$since" ]; then cat "$list"; else git ls-files '*.ts' '*.tsx'; fi |
     while IFS= read -r f; do
-      d="$(dirname "$f")"
-      while [ "$d" != "." ] && [ ! -f "$d/package.json" ]; do d="$(dirname "$d")"; done
+      d="$(package_of "$f")"
       [ "$d" != "." ] && printf '%s\n' "$d"
     done | sort -u >"$list.pkgs" || true
   [ -s "$list.pkgs" ] || return 1
@@ -112,11 +119,54 @@ case "$gate" in
     fi
     ;;
   mutate)
-    if [ -n "$since" ]; then
-      tr '\n' '\0' <"$list" | xargs -0 "$DIR/mutator/mutator" "$@"
-    else
-      "$DIR/mutator/mutator" "$@"
+    worst=0
+    # mutator exits 2 for a failed baseline and for a worker that can't build. Name the second,
+    # so the caller reports a broken gate instead of falling back to the hand check unnoticed.
+    mutate_run() {
+      code=0
+      "$DIR/mutator/mutator" "$@" >"$list.out" 2>&1 || code=$?
+      cat "$list.out"
+      if grep -q 'Worker build failed' "$list.out"; then
+        why="$(sed -n '/Worker build failed/,$p' "$list.out" | sed 1d | grep -m1 -E 'Error|Cannot find' ||
+          grep -m1 'Worker build failed' "$list.out")"
+        echo "gates: build failed: $why"
+      fi
+      [ "$code" -gt "$worst" ] && worst=$code
+      return 0
+    }
+    if [ -z "$since" ]; then
+      mutate_run "$@"
+      exit "$worst"
     fi
+    # Each worker is a copy of the repo with most files linked, so turbo and commands that
+    # run several packages fail inside it. In a workspace, each Vitest package's files get
+    # their own run with only the tests that import them, unless the caller gave a command.
+    : >"$list.rest"
+    case " $* " in
+      *" --test-command "* | *" --test-command="*) cp "$list" "$list.rest" ;;
+      *)
+        while IFS= read -r f; do
+          pkg="$(package_of "$f")"
+          if in_workspace && [ "$pkg" != "." ] &&
+            { ls "$pkg"/vitest.config.* >/dev/null 2>&1 || grep -q '"vitest"' "$pkg/package.json"; }; then
+            mutate_run "$f" "$@" --test-command "cd $pkg && npx vitest related --run ${f#"$pkg"/}"
+          else
+            printf '%s\n' "$f" >>"$list.rest"
+          fi
+        done <"$list"
+        ;;
+    esac
+    if [ -s "$list.rest" ]; then
+      set -f
+      old_ifs=$IFS
+      IFS='
+'
+      set -- $(cat "$list.rest") "$@"
+      IFS=$old_ifs
+      set +f
+      mutate_run "$@"
+    fi
+    exit "$worst"
     ;;
   dry)
     if [ -z "$since" ]; then

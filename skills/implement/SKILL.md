@@ -155,7 +155,8 @@ Rules per cycle:
 
 **Mutation gate.** Once every behaviour is green, run
 `<skill-dir>/../review/gates.sh mutate --since <start-sha> -- --test-command "<the suite command>"`
-(see [gates.md](../review/gates.md)). It makes each change the hand check makes and runs the
+(see [gates.md](../review/gates.md)). In an npm workspace, leave out `-- --test-command`:
+`gates.sh` picks a command per package. It makes each change the hand check makes and runs the
 suite:
 
 - A **survivor** is a decision no test pins. Change the test data or add the test until it is
@@ -165,7 +166,8 @@ suite:
 When the gate ran, the per-cycle hand check is needed only for decision lines it lists no site
 for (a sort order, an argument passed on, a refetch option). When it prints
 `gates: not installed`, the hand check covers every decision line, and the report says
-**Gates not installed**.
+**Gates not installed**. When it prints `gates: build failed: <error>`, the hand check covers
+every decision line too, and the report says **Gate failed to build** with that error line.
 
 ### 5. Make it right
 
@@ -383,7 +385,8 @@ Report:
 - **Questions**: open entries in the questions file, or "none"
 - Make it fast: what was optimised and the measurement, or that it was skipped and why
 - **Gates**: mutants killed and survivors left (each with its reason), duplicate pairs and
-  functions over the CRAP threshold left, or "Gates not installed"
+  functions over the CRAP threshold left, or "Gates not installed", or "Gate failed to build:
+  <error>"
 - Anything reverted by step 7 as out of scope
 - **PR**: the draft PR link, and which ready checks still fail
 

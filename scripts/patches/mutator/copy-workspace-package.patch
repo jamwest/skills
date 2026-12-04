@@ -1,0 +1,145 @@
+In an npm workspace, give each worker a real copy of the mutated file's package
+(node_modules stays linked). Vite realpaths symlinks, so with only the file and its
+relative importers copied, setupFiles, tests and `@/` alias imports loaded the original
+tree and every run failed with "Cannot find module '/@fs/.../test-setup.ts'".
+Upstream: unclebob/mutator src/mutator/workers.py create_workers.
+
+diff --git a/src/mutator/workers.py b/src/mutator/workers.py
+index d07d231..8e57d2d 100644
+--- a/src/mutator/workers.py
++++ b/src/mutator/workers.py
+@@ -13,6 +13,7 @@ from __future__ import annotations
+ 
+ import os
+ import re
++import shutil
+ import sys
+ import time
+ import uuid
+@@ -324,12 +325,53 @@ def _overlay(worker: Path, root: Path, relative: str, original: bytes) -> None:
+     destination.write_bytes(original)
+ 
+ 
++def workspace_package(root: Path, relative: str) -> str | None:
++    """The nearest directory above ``relative`` with a package.json, below the root."""
++
++    parts = relative.split("/")[:-1]
++    while parts:
++        if (root.joinpath(*parts) / "package.json").is_file():
++            return "/".join(parts)
++        parts.pop()
++    return None
++
++
++def _materialise(worker_dir: Path, real_dir: Path) -> None:
++    """Make ``worker_dir`` a real copy of ``real_dir``, keeping files already there.
++
++    Vite realpaths a symlinked setup file, test or config, and an alias import
++    such as ``@/x`` resolves inside that real tree. So in a workspace package
++    every file has to be real, not only the relative importers. node_modules
++    stays a link.
++    """
++
++    for child in real_dir.iterdir():
++        if child.name in SKIP_LINK:
++            continue
++        destination = worker_dir / child.name
++        if child.name == "node_modules" or child.is_symlink():
++            if not (destination.exists() or destination.is_symlink()):
++                symlink(destination, child)
++            continue
++        if child.is_dir():
++            if destination.is_symlink():
++                destination.unlink()
++            destination.mkdir(exist_ok=True)
++            _materialise(destination, child)
++            continue
++        if destination.is_symlink():
++            destination.unlink()
++        if not destination.exists():
++            shutil.copy2(child, destination)
++
++
+ def create_workers(
+     base: Path, root: Path, relative: str, original: bytes, count: int
+ ) -> list[Path]:
+     created = []
+     first = relative.split("/", 1)[0]
+     importers = importers_of(root, relative)
++    package = workspace_package(root, relative)
+     for index in range(count):
+         worker = base / f"worker-{index}"
+         worker.mkdir(parents=True, exist_ok=True)
+@@ -338,6 +380,8 @@ def create_workers(
+         _overlay(worker, root, relative, original)
+         for importer in importers:
+             _copy_importer(worker, root, importer)
++        if package is not None:
++            _materialise(worker / package, root / package)
+         created.append(worker)
+     return created
+ 
+diff --git a/tests/test_engine.py b/tests/test_engine.py
+index 5b200d1..30f0b35 100644
+--- a/tests/test_engine.py
++++ b/tests/test_engine.py
+@@ -439,3 +439,59 @@ def test_a_scan_marks_a_function_whose_recorded_text_changed(tmp_path):
+     text = scan_file(path, tmp_path, covered_lines=None, ignore_coverage=True, lines=None)
+     assert "whose text changed" in text
+     assert any(line.startswith("* ") for line in text.splitlines())
++
++
++def test_a_workspace_package_is_a_real_copy_in_each_worker(tmp_path):
++    (tmp_path / "package.json").write_text('{"workspaces": ["apps/*"]}\n', encoding="utf-8")
++    app = tmp_path / "apps" / "web"
++    (app / "src" / "utils").mkdir(parents=True)
++    (app / "package.json").write_text("{}\n", encoding="utf-8")
++    (app / "vitest.config.ts").write_text("export default {}\n", encoding="utf-8")
++    (app / "src" / "test-setup.ts").write_text("export {}\n", encoding="utf-8")
++    source = app / "src" / "utils" / "home.ts"
++    source.write_text("export const home = 1\n", encoding="utf-8")
++    (app / "src" / "page.test.ts").write_text('import { home } from "@/utils/home";\n', encoding="utf-8")
++    (app / "node_modules" / "dep").mkdir(parents=True)
++    (app / "dist").mkdir()
++    other = tmp_path / "packages" / "ui"
++    other.mkdir(parents=True)
++    (other / "index.ts").write_text("export {}\n", encoding="utf-8")
++    original = source.read_bytes()
++
++    base = new_run_dir(tmp_path)
++    try:
++        worker = create_workers(base, tmp_path, "apps/web/src/utils/home.ts", original, 1)[0]
++        for relative in (
++            "apps/web/vitest.config.ts",
++            "apps/web/src/test-setup.ts",
++            "apps/web/src/page.test.ts",
++            "apps/web/src/utils/home.ts",
++        ):
++            copied = worker / relative
++            assert copied.is_file()
++            assert not copied.is_symlink()
++        assert (worker / "apps" / "web" / "node_modules").is_symlink()
++        assert not (worker / "apps" / "web" / "dist").exists()
++        assert (worker / "packages").is_symlink()
++        (worker / "apps/web/src/test-setup.ts").write_text("changed\n", encoding="utf-8")
++    finally:
++        delete_tree(base)
++
++    assert (app / "src" / "test-setup.ts").read_text(encoding="utf-8") == "export {}\n"
++    assert (app / "node_modules" / "dep").is_dir()
++    assert source.read_bytes() == original
++
++
++def test_a_file_outside_any_workspace_package_keeps_linked_siblings(tmp_path):
++    (tmp_path / "package.json").write_text("{}\n", encoding="utf-8")
++    source = tmp_path / "src" / "find.ts"
++    source.parent.mkdir()
++    source.write_text("export const x = 1\n", encoding="utf-8")
++    (tmp_path / "src" / "other.ts").write_text("export {}\n", encoding="utf-8")
++
++    base = new_run_dir(tmp_path)
++    try:
++        worker = create_workers(base, tmp_path, "src/find.ts", source.read_bytes(), 1)[0]
++        assert (worker / "src" / "other.ts").is_symlink()
++    finally:
++        delete_tree(base)
