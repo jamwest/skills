@@ -44,9 +44,14 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
 ## (c) Failure the user sees
 
 - **Plan:** for each new failure, what does the user see, and can they do anything about it?
+  The person who deploys and configures the app is a user too. For each new setting, what do they
+  see when the value is wrong?
 - **Review:** for each failure return or caught error, trace it to what the user is shown. Flag a
   message that blames the wrong thing, a failure swallowed with nothing shown, and a retry that
-  cannot succeed.
+  cannot succeed. For each new env key or setting, try bad values: empty, missing the scheme
+  (`example.com` for a URL), only the scheme (`https://`), the wrong type. Flag a value that
+  crashes startup with an error that does not name the key, or hides the other errors in the same
+  check.
 
 ## (d) States the change reads
 
