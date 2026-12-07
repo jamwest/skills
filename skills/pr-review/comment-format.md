@@ -9,6 +9,8 @@ Use Conventional Comments (https://conventionalcomments.org). Each comment start
 
 Examples: `**issue (blocking):**`, `**suggestion (non-blocking):**`, `**nitpick (non-blocking):**`.
 
+The decoration is the verdict. If you want a point fixed before merge, it is `blocking`. A `non-blocking` comment never says "should fix" or "must", and the summary never lists non-blocking points as things to fix.
+
 ## Body
 
 1. The problem, in one or two sentences.

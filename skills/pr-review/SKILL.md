@@ -43,7 +43,7 @@ Run all of these, even when the user gave concerns:
   - new copies of a rule that already lives in another module
 
   When you find one, name the seam: what splits from what, and what each caller then composes. Ask for it as its own `refactor` commit before the feature commit, and mark it **blocking**. The point is to teach how to build for the next caller, not just to approve this one. Leave it non-blocking only when the module has exactly one caller and no second one is planned.
-- **Smell baseline.** Apply the smells in step 3 of [/review](../review/SKILL.md), with its rules: the repo's own standards override, and each smell is a judgement call.
+- **Smell baseline.** Apply the smells in step 3 of [/review](../review/SKILL.md), and the three checks beside them (library checks, settings that repeat another, new domain terms), with its rules: the repo's own standards override, and each smell is a judgement call.
 - **Repo standards.** Apply `CONTRIBUTING.md`'s coding standards and the memory or steering rules that cover this area (coverage allowlists, comment policy, package boundaries).
 - **Code comments.** Read the Comments section of `CONTRIBUTING.md`. Then list every comment line the diff adds, including `/** */` doc comments on functions and types. Judge each one on its own:
   - **Keep** a comment that says something the code cannot: a domain rule, a constraint from outside the codebase, or a deliberate choice that someone would "simplify" and break.
@@ -51,7 +51,16 @@ Run all of these, even when the user gave concerns:
   - When two comments are stacked on one declaration, judge each separately. Don't treat them as one block.
 
   Put all the removals in one comment, anchored on the first one, and list the others by function name and file.
-- **Existing comments.** Don't repeat a point a bot or reviewer already made. If you have something to add, reply in their thread. If a commit seems to fix an existing comment, say whether you checked it.
+- **Existing comments.** Don't repeat a point a bot or reviewer already made. If you have something to add, reply in their thread. If a commit seems to fix an existing comment, say whether you checked it. Don't post that you agree with a thread that is already settled ("confirms the bot on X"). Tell the user in the summary instead.
+- **Already in the description.** Don't raise a point the PR description already records as a known defect, a step after deploy, or something left with a reason. Comment only when you disagree with the reason, and say why.
+
+### 3b. Filter before drafting
+
+Drop a finding, or keep it for the user's summary only, when:
+
+- **It asks for a test that cannot fail for the right reason.** Don't ask for a test that something is absent ("nothing adds a manifest link"), or for CSS-only behaviour a test runner cannot see (media queries, layout). Apply the rules in [/brittle-tests](../brittle-tests/SKILL.md). Ask for a test only when it would go red if the behaviour broke, and name that behaviour. When a test is missing because there is no harness, suggest moving the decision into a unit that has tests (see [/implement tests.md](../implement/tests.md)), not building a harness.
+- **It can only be checked after deploy.** A check that needs a real browser or a deployed environment is not a finding against the PR. Check that the description or a named ticket records it as a step after deploy. Comment only if nothing does.
+- **Nothing goes wrong if it's ignored.** Each non-blocking comment says what goes wrong if the author ignores it. If you can't name it, drop the comment. Keep at most three non-blocking comments beyond the user's concerns. Put the rest in the summary for the user, not on the PR.
 
 ### 4. Summarise
 
