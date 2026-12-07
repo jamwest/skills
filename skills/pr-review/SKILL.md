@@ -60,6 +60,7 @@ Drop a finding, or keep it for the user's summary only, when:
 
 - **It asks for a test that cannot fail for the right reason.** Don't ask for a test that something is absent ("nothing adds a manifest link"), or for CSS-only behaviour a test runner cannot see (media queries, layout). Apply the rules in [/brittle-tests](../brittle-tests/SKILL.md). Ask for a test only when it would go red if the behaviour broke, and name that behaviour. When a test is missing because there is no harness, suggest moving the decision into a unit that has tests (see [/implement tests.md](../implement/tests.md)), not building a harness.
 - **It can only be checked after deploy.** A check that needs a real browser or a deployed environment is not a finding against the PR. Check that the description or a named ticket records it as a step after deploy. Comment only if nothing does.
+- **It is a list of what you didn't check.** Don't post a "not checked" or "not verified" section. It gives the author nothing to act on. A bug you suspect but couldn't prove, or a part where you're not sure how it works, becomes a `question` comment on the line. Give the scenario and ask the author to check it and fix it, or show proof that it works. Anything else you didn't check, leave out.
 - **Nothing goes wrong if it's ignored.** Each non-blocking comment says what goes wrong if the author ignores it. If you can't name it, drop the comment. Keep at most three non-blocking comments beyond the user's concerns. Put the rest in the summary for the user, not on the PR.
 
 ### 4. Summarise
