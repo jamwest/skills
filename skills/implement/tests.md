@@ -67,6 +67,25 @@ whatever the code does, don't write it. A test that can't fail gives false confi
 upkeep. Say in the report which behaviour has no test and what blocks one (no seam, a real
 service with no sandbox), so the gap is known.
 
+## Untested wiring: move the decision, don't add a harness
+
+When a review says a call in a component or route with no test harness is untested (a hook
+called from the root layout, a flag worked out inline), don't build a harness for that file. Move
+the decision into the unit that already has tests. Pass it the raw value and let it work out the
+flag:
+
+```typescript
+// BAD: the root works out the flag, and nothing tests the root
+useServiceWorker(runtimeConfig.entryAppUrl !== null);
+
+// GOOD: the hook gets the value; its tests pass null and a real address
+useServiceWorker(runtimeConfig.entryAppUrl);
+```
+
+The call left in the root is then a plain pass-through. A later review may call the raw value
+Primitive Obsession ("only used as on/off"). Keep it: turning it back into a flag makes the code
+untested again. Say so in the reply to that finding.
+
 ## Test Data Isolation
 
 Each test creates the data it needs and doesn't depend on what other tests or a shared fixture
