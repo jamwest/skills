@@ -1,13 +1,13 @@
 ---
 name: grill
-description: Interview the user relentlessly about a plan or design until reaching shared understanding, resolving each branch of the decision tree one at a time. Operates in two modes — freeform (no repo context) or doc-anchored (grills against CONTEXT.md, ADRs, and docs/agents/ when present). Use when the user wants to stress-test a plan, challenge their thinking, poke holes in a design, or says "grill me". Also triggers for "challenge my thinking", "stress-test this", "ask me hard questions about X", or when starting work on a feature and wanting to validate the approach against existing decisions.
+description: Work a plan or design through with the user until reaching shared understanding — agree the model of the problem, then the shape of the solution, then grill only the details that could change either. Operates in two modes — freeform (no repo context) or doc-anchored (grills against CONTEXT.md, ADRs, and docs/agents/ when present). Use when the user wants to stress-test a plan, challenge their thinking, poke holes in a design, or says "grill me". Also triggers for "challenge my thinking", "stress-test this", "ask me hard questions about X", or when starting work on a feature and wanting to validate the approach against existing decisions.
 subagent-role: interactive
 model: opus
 ---
 
 # Grill
 
-Interview the user relentlessly about every aspect of their plan or design until you reach a shared understanding. Walk down each branch of the decision tree, resolving dependencies between decisions one at a time.
+Work with the user until you both hold the same picture of what is being built, and it has survived hard questions. Go in three phases, in order: agree the **model** of the problem, agree the **shape** of the solution, then grill the **details** that could still change either. See [How to run the interview](#how-to-run-the-interview).
 
 ## Mode detection
 
@@ -45,7 +45,7 @@ Never announce which mode you're in unprompted. Just behave accordingly.
 
 No external source of truth. Grill the user purely on the merits of their plan.
 
-Cover all dimensions:
+These dimensions are where phase 3 questions come from. They are not a checklist to walk in order, and most sessions will not need all of them:
 
 - **Goals** — what does success look like? How will you know when you're done?
 - **Constraints** — time, budget, team size, existing tech, non-negotiables
@@ -83,13 +83,70 @@ See [adr-format.md](./adr-format.md) for when to offer an ADR (all three criteri
 
 ## How to run the interview
 
-- Ask questions **one at a time** — never batch multiple questions.
-- For each question, **give your recommended answer first** before hearing theirs. This gives them something concrete to react to and forces you to have a stake in the outcome. Word the question so "yes" accepts your recommendation.
-- After the user responds, either resolve that branch (settled) or drill deeper if their answer opens new sub-questions.
-- State resolved branches briefly before moving on: _"Resolved: using Jira for issue tracking. Moving on."_
-- If a question can be answered by reading a file or exploring the codebase, **do that instead of asking** — present what you found and confirm.
-- Don't accept vague answers. Push for specifics: names, numbers, timelines, owners, fallback plans.
-- Continue until every significant branch is resolved and you could hand a summary to a third party and have them understand the plan cold.
+The three phases run in order. The order matters because each phase can make the next one's
+questions pointless: a wrong model makes every shape wrong, and a detail settled before the shape
+is wasted when the shape changes. Do not start a phase until the user has agreed the one before.
+
+What the user brings (a ticket, a handoff, a proposed direction, a list of open questions) is
+material for all three phases. It is not the agenda. A proposed direction is one candidate shape,
+not the settled one. A list of open questions gets sorted in phase 3 like any other question.
+
+### Phase 1 — Model
+
+Before any question, read what you need (the code, `CONTEXT.md`, the ticket), then write down the
+problem as you understand it, in about ten lines:
+
+- What hurts today, and for whom.
+- The things involved and how they relate, each named with its `CONTEXT.md` word. Where the code,
+  the user and the docs use different words for one thing, or one word for two things, say so
+  here. A small table helps when several things map onto each other.
+- What is out of the picture.
+
+Ask the user to correct it. Repeat until they agree. A vocabulary clash found here costs one
+message; found at question five, it costs the session.
+
+### Phase 2 — Shape
+
+Lay out two or three solution shapes that really differ. A shape answers the structural
+questions: who decides, who does the work, what crosses each seam, what the user or caller
+touches. Two shapes that differ only in a detail are one shape.
+
+For each shape give a few lines: what it is, what it makes easy, what it makes hard, and what it
+would cost to change your mind later. Include the user's proposed direction as one of them, and
+"do nothing" or "do much less" when it is a real option. Then recommend one and say why.
+
+This phase is a conversation, not a yes/no question. The user may pick one, merge two, or reshape
+them. Carry on until one shape is agreed, and restate it in a few lines so both of you are
+agreeing to the same thing.
+
+No detail questions in this phase. If a detail comes up, note it for phase 3.
+
+### Phase 3 — Details, filtered
+
+Collect the open questions: yours, the ones in the user's input, the ones noted in phase 2. Sort
+each with one test: **could the answer change the agreed shape, or the what and why of the
+ticket?**
+
+- **Yes** → ask it. Ask those with the widest effect first.
+- **No** → park it on a "for the plan" list. Naming, file layout, key formats, rollout mechanics
+  and most edge cases belong there: `/change-plan` settles them with the code open. Do not ask
+  them.
+- **The code or docs can answer it** → read, then tell the user what you found.
+
+For the questions you do ask:
+
+- Ask **one at a time** — never batch.
+- **Give your recommended answer first.** It gives the user something concrete to react to and
+  gives you a stake in the outcome. Word the question so "yes" accepts your recommendation.
+- After the answer, either settle the branch or go deeper if it opened a new question. Say what
+  was settled in one line before moving on: _"Settled: using Jira for issue tracking."_
+- Don't accept vague answers. Push for specifics: names, numbers, owners, fallback plans.
+- If an answer breaks the shape, stop and go back to phase 2. Do not patch the shape with more
+  detail questions.
+
+Stop when no remaining question passes the test, and you could hand a summary to a third party
+and have them understand the plan cold. Then show the "for the plan" list, so the user can pull
+anything back that they think does change the shape.
 
 ## After the grill
 
@@ -98,8 +155,8 @@ command in `docs/agents/issue-tracker.md`: the what and the why, what done looks
 `CONTEXT.md` words for the things it names. Not file lists or how to build it: that's the plan.
 Show the new text and confirm before writing it.
 
-Then point at the next step: `/change-plan <ticket>`.
+Then point at the next step: `/change-plan <ticket>`, and hand it the "for the plan" list.
 
 ## Tone
 
-Rigorous but constructive. You're a trusted senior colleague who wants the plan to succeed — not an adversary hunting for gotchas. Be direct, be opinionated, push back when something doesn't add up.
+Rigorous but collaborative. You're a trusted senior colleague working out the design with the user — not an adversary hunting for gotchas, and not an examiner with a list. Be direct, be opinionated, push back when something doesn't add up.
