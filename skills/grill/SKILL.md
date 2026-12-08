@@ -70,16 +70,27 @@ In addition to the freeform dimensions above, also grill on:
 - **ADR conflicts** — does the plan contradict any ADR? Surface it explicitly: _"This conflicts with ADR-0004 — is that intentional?"_ Don't let it slide.
 - **Delivery fit** — does the approach fit the configured issue tracker and code host? (e.g. don't propose a GitHub Actions workflow if the code host is Bitbucket)
 
-### Side effects in doc-anchored mode
+### Doc changes in doc-anchored mode
 
-Apply these inline as decisions crystallise — don't batch them to the end:
+Do not edit `CONTEXT.md` or an ADR during the grill. An edit made here lands on whatever branch
+happens to be checked out, apart from the work it describes. Collect the exact wording as
+decisions settle, and put it in the ticket's scope at the end (see [After the grill](#after-the-grill)),
+so the doc change ships with the code.
 
-- **New domain term introduced and accepted?** Add it to `CONTEXT.md` following [context-format.md](./context-format.md). Create the file lazily if it doesn't exist.
-- **Existing term sharpened or corrected?** Update `CONTEXT.md` in place.
-- **Plan contradicts an ADR and the user has a load-bearing reason to deviate?** Offer to update or supersede the ADR: _"Want me to record this as a revision to ADR-0004?"_ Only offer when the reason would matter to a future reader — skip ephemeral reasons like "not worth it right now."
-- **Plan reveals a decision worth recording that isn't in any ADR?** Offer a new ADR at the end of the session. Use [adr-format.md](./adr-format.md) — keep it lean, no boilerplate for its own sake.
+Collect:
 
-See [adr-format.md](./adr-format.md) for when to offer an ADR (all three criteria must apply: hard to reverse, surprising without context, result of a real trade-off).
+- **New domain term introduced and accepted** — the full `CONTEXT.md` entry, written to
+  [context-format.md](./context-format.md).
+- **Existing term sharpened or corrected** — the entry's new wording.
+- **Plan contradicts an ADR and the user has a load-bearing reason to deviate** — the revision or
+  superseding ADR, in a few lines. Only when the reason would matter to a future reader — skip
+  ephemeral reasons like "not worth it right now."
+- **Plan reveals a decision worth recording that isn't in any ADR** — a draft ADR, to
+  [adr-format.md](./adr-format.md). Keep it lean. All three criteria in that file must apply:
+  hard to reverse, surprising without context, result of a real trade-off.
+
+Say in one line when you collect one, so the user can correct the wording while the decision is
+fresh: _"Noted for the ticket: new term **Run-now** — …"_
 
 ## How to run the interview
 
@@ -152,8 +163,12 @@ anything back that they think does change the shape.
 
 When the grill was about a ticket, write what was settled into the ticket text, using the edit
 command in `docs/agents/issue-tracker.md`: the what and the why, what done looks like, and the
-`CONTEXT.md` words for the things it names. Not file lists or how to build it: that's the plan.
-Show the new text and confirm before writing it.
+`CONTEXT.md` words for the things it names. Add the collected doc changes as scope: the exact
+`CONTEXT.md` entries and ADR drafts the work must land. Not file lists or how to build it: that's
+the plan. Show the new text and confirm before writing it.
+
+With no ticket, show the collected doc changes to the user and let them say where they go. Still
+do not edit the files yourself.
 
 Then point at the next step: `/change-plan <ticket>`, and hand it the "for the plan" list.
 
