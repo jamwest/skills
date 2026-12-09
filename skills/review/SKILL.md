@@ -16,6 +16,8 @@ Three-axis review of the diff between `HEAD` and a fixed point the user supplies
 
 All three axes run as **parallel sub-agents** via the Agent tool so none pollutes another's context, then this skill aggregates their findings.
 
+**No Agent tool, no review.** If you can't spawn sub-agents (a fork, a sub-agent without the Agent tool), stop. Don't run the axes yourself in one pass and call it a review: one context reading all three axes is the anchored read this skill exists to avoid. Return **Review not run: no sub-agents**, with the fixed point, so the caller runs it.
+
 The issue tracker should already be configured — run `/setup-agent-context` first if `docs/agents/issue-tracker.md` is missing.
 
 ## Process
@@ -128,6 +130,7 @@ End with a one-line summary: total findings per axis, and the worst issue _withi
 Only when step 2 found a run file. Add a `### Review` section under the subtask's `## <KEY> plan` section ([run-format.md](../change-plan/run-format.md)):
 
 - `kind`: seam or behaviour, from the plan
+- `sub-agents: <n> of 3 ran` (2 of 2 when Spec is skipped). A section without this line, or with fewer than all, is not a review.
 - Counts, each finding counted once:
   - **bugs**: Spec missing, wrong or untested findings, and Behaviour findings labelled "breaks a planned answer"
   - **wrong plan answers**: Behaviour findings labelled "plan answered wrongly or missed it"

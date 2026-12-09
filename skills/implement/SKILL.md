@@ -317,9 +317,17 @@ whether the scenario matters, not you.
 
 After fixing, re-run the full test suite. Run both reviews a **second time** only if the first
 round found a bug (a Spec missing or wrong finding, or a Behaviour finding) or a wrong plan
-answer. Otherwise one round is enough. In the second round, fix any new hard violation, Spec or
+answer. Otherwise one round is enough. The second round is not optional when it's due: a round-1
+fix is new code no reviewer has read, and a fix to copy is the most common place a new false
+claim gets in. In the second round, fix any new hard violation, Spec or
 Behaviour finding, or **High**-confidence brittle-tests finding and re-run the suite; don't send
-it back unfixed. Stop there — no third round. A wrong plan answer also gets corrected in the
+it back unfixed. Stop there — no third round.
+
+Step 8 is done only when the run file (or section file) shows, for each round: a `### Review`
+section with `sub-agents: 3 of 3 ran`, the `/brittle-tests` findings (or "none"), and, when round 1
+counted a bug or a wrong plan answer, a `### Review (round 2)` section. Check this before step 10.
+If any part is missing, the report's first line is **Review not run** (below), never a review
+section that says it was done "directly". A wrong plan answer also gets corrected in the
 `## <KEY> plan` section, marked "(corrected)", so the next subtask plans from the right answer.
 
 Report decisions, not open questions. Known defects go in their own section. Every other

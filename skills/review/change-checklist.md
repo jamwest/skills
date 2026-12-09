@@ -163,7 +163,10 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   and off? Search and sort must use the same value the screen shows.
   For changed copy, list every state that renders it (each branch of the component, with and
   without the record's data), and check the words are true in each. Copy that says what will
-  happen ("saved", "sent", "kept") is often true in one branch only.
+  happen ("saved", "sent", "kept") is often true in one branch only. Copy that says how the
+  screen works ("when you save", "after you confirm") must match the controls that exist: no save
+  button, no "when you save". Check every sentence of changed copy this way, including copy
+  rewritten to fix an earlier review finding.
   For each value a screen renders from the router location (path, search, history state), what
   does the screen show while the next page is still loading? The location changes as soon as a
   navigation starts, before the next page shows.

@@ -192,6 +192,12 @@ When an agent reports done:
 - Confirm a commit landed on its branch (`git log` in the worktree) and the draft PR exists. If
   nothing committed, treat it as a failure (see below). If it stopped for a re-plan or a question,
   hold it and its dependents, and bring the question to the user.
+- Check its review before you accept it. Its section file must show, per round, `sub-agents: 3
+  of 3 ran`, the `/brittle-tests` findings, and a `### Review (round 2)` whenever round 1 counted
+  a bug or a wrong plan answer. A review "done directly", a missing brittle-tests result, a
+  skipped round 2 or a **Review not run** line means the subtask is not done: run `/review` and
+  `/brittle-tests` yourself against its start commit (yourself, not a fork), have the fixes made
+  as a rework, and only then fold it in and report it. Never pass a gap on as a note in the report.
 - Append its section file to the end of the run file, then delete the section file. Only you
   write the run file, so these appends never race.
 - Update the run file's `## Open` section ([run-format.md](../change-plan/run-format.md)): what's
