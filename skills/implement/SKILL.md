@@ -168,6 +168,8 @@ for (a sort order, an argument passed on, a refetch option). When it prints
 `gates: not installed`, the hand check covers every decision line, and the report says
 **Gates not installed**. When it prints `gates: build failed: <error>`, the hand check covers
 every decision line too, and the report says **Gate failed to build** with that error line.
+When it prints `gates: integration tests not run for <file>`, the hand check covers that file's
+decision lines, and the report says **Integration tests not run** with the file.
 
 ### 5. Make it right
 
@@ -394,7 +396,7 @@ Report:
 - Make it fast: what was optimised and the measurement, or that it was skipped and why
 - **Gates**: mutants killed and survivors left (each with its reason), duplicate pairs and
   functions over the CRAP threshold left, or "Gates not installed", or "Gate failed to build:
-  <error>"
+  <error>", or "Integration tests not run: <file>"
 - Anything reverted by step 7 as out of scope
 - **PR**: the draft PR link, and which ready checks still fail
 

@@ -20,6 +20,7 @@ set -eu
 DIR="${UB_TOOLS_DIR:-$HOME/.local/share/ub-tools}"
 CRAP_THRESHOLD=10
 DRY_THRESHOLD=0.82
+INTEGRATION_MAX_TESTS=5
 
 gate="${1:-}"
 [ $# -gt 0 ] && shift
@@ -54,7 +55,15 @@ if [ -f "$HOME/runs/$repo/gates.env" ]; then
 fi
 
 list="$(mktemp)"
-trap 'rm -f "$list" "$list.pkgs" "$list.rest" "$list.out"' EXIT
+integration_ready=""
+cleanup() {
+  rm -f "$list" "$list.pkgs" "$list.rest" "$list.out" "$list.it"
+  if [ "$integration_ready" = yes ] && command -v gates_integration_down >/dev/null 2>&1; then
+    gates_integration_down || echo "gates: gates_integration_down failed" >&2
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 if [ -n "$since" ]; then
   git rev-parse --verify --quiet "$since^{commit}" >/dev/null || {
     echo "gates: not a commit: $since" >&2
@@ -85,6 +94,118 @@ package_of() {
   printf '%s\n' "$d"
 }
 
+integration_config() {
+  for c in "$1"/vitest.integration.config.*; do
+    [ -f "$c" ] && { basename "$c"; return 0; }
+  done
+  return 1
+}
+
+# Not `vitest related`: when the tests reach the file through a composition module, related
+# picks up the whole integration suite for every mutant. Importers only stand in for a missing
+# sibling, since a shared module is imported by most of the suite.
+integration_tests_for() {
+  _it_pkg="$2"
+  integration_config "$_it_pkg" >/dev/null || return 0
+  _it_stem="${1#"$_it_pkg"/}"
+  _it_stem="${_it_stem%.*}"
+  _it_name="$(basename "$_it_stem")"
+  (
+    cd "$_it_pkg" || exit 0
+    _it_found=""
+    for t in "$_it_stem".integration.test.*; do
+      [ -f "$t" ] && { printf '%s\n' "$t"; _it_found=yes; }
+    done
+    [ -n "$_it_found" ] && exit 0
+    grep -rlE --include='*.integration.test.*' --exclude-dir=node_modules \
+      "from ['\"]\\.{1,2}/([^'\"]*/)?$_it_name(\\.[jt]sx?)?['\"]" . 2>/dev/null | sed 's#^\./##'
+  ) | sort -u
+}
+
+# Integration tests need a database the gate may empty. ~/runs/<repo>/gates.env provides it:
+# gates_integration_up exports the env for a throwaway database, gates_integration_down drops it.
+# Without them the shared local database would be truncated once per mutant, so nothing runs.
+integration_up() {
+  case "$integration_ready" in
+    yes) return 0 ;;
+    no) return 1 ;;
+  esac
+  integration_ready=no
+  command -v gates_integration_up >/dev/null 2>&1 || return 1
+  if gates_integration_up; then
+    integration_ready=yes
+    return 0
+  fi
+  echo "gates: gates_integration_up failed; integration tests not run" >&2
+  return 1
+}
+
+integration_skipped() {
+  echo "gates: integration tests not run for $1: ~/runs/$repo/gates.env has no working gates_integration_up"
+}
+
+# The tools keep only the last record they read for a file, so two reports can't sit side by side.
+merge_lcov() {
+  awk '
+    /^SF:/ { file = substr($0, 4); if (!(file in seen)) { seen[file] = 1; names[++n] = file }; next }
+    /^DA:/ {
+      split(substr($0, 4), a, ","); key = file SUBSEP a[1]
+      if (!(key in da)) { lines[file] = lines[file] " " a[1]; da[key] = 0 }
+      if (a[2] + 0 > da[key]) da[key] = a[2] + 0
+      next
+    }
+    /^BRDA:/ {
+      split(substr($0, 6), a, ","); id = a[1] "," a[2] "," a[3]; key = file SUBSEP id
+      if (!(key in br)) { branches[file] = branches[file] " " id; br[key] = "-" }
+      if (a[4] != "-" && (br[key] == "-" || a[4] + 0 > br[key] + 0)) br[key] = a[4]
+      next
+    }
+    END {
+      for (i = 1; i <= n; i++) {
+        f = names[i]; print "SF:" f
+        c = split(lines[f], ls, " "); for (j = 1; j <= c; j++) print "DA:" ls[j] "," da[f SUBSEP ls[j]]
+        c = split(branches[f], bs, " "); for (j = 1; j <= c; j++) print "BRDA:" bs[j] "," br[f SUBSEP bs[j]]
+        print "end_of_record"
+      }
+    }
+  ' "$@"
+}
+
+integration_coverage() {
+  _ic_pkg="$1"
+  _ic_cfg="$(integration_config "$_ic_pkg")" || return 0
+  if [ -n "$since" ]; then
+    while IFS= read -r f; do
+      [ "$(package_of "$f")" = "$_ic_pkg" ] || continue
+      _ic_tests="$(integration_tests_for "$f" "$_ic_pkg")"
+      [ "$(printf '%s\n' "$_ic_tests" | grep -c .)" -le "$INTEGRATION_MAX_TESTS" ] && printf '%s\n' "$_ic_tests"
+    done <"$list" | grep . | sort -u >"$list.it"
+  else
+    (cd "$_ic_pkg" && find . -name '*.integration.test.*' -not -path '*/node_modules/*' | sed 's#^\./##') >"$list.it"
+  fi
+  if [ ! -s "$list.it" ]; then rm -f "$list.it"; return 0; fi
+  if ! integration_up; then
+    integration_skipped "$_ic_pkg"
+    rm -f "$list.it"
+    return 0
+  fi
+  _ic_out="$top/target/coverage-integration/$(printf '%s' "$_ic_pkg" | sed 's#/#__#g')"
+  rm -rf "$_ic_out"
+  # shellcheck disable=SC2046
+  (cd "$_ic_pkg" && npx vitest run --config "$_ic_cfg" --coverage --coverage.reporter=lcov \
+    "--coverage.reportsDirectory=$_ic_out" --coverage.reportOnFailure=true $(cat "$list.it") >/dev/null 2>&1) ||
+    echo "gates: integration coverage run failed in $_ic_pkg" >&2
+  if [ -f "$_ic_out/lcov.info" ]; then
+    mkdir -p "$2"
+    if [ -f "$2/lcov.info" ]; then
+      merge_lcov "$2/lcov.info" "$_ic_out/lcov.info" >"$2/lcov.merged" && mv "$2/lcov.merged" "$2/lcov.info"
+    else
+      cp "$_ic_out/lcov.info" "$2/lcov.info"
+    fi
+  fi
+  rm -rf "$_ic_out" "$list.it"
+}
+
 workspace_coverage() {
   in_workspace || return 1
   case " $* " in
@@ -103,6 +224,7 @@ workspace_coverage() {
     (cd "$pkg" && npx vitest run --coverage --coverage.reporter=lcov \
       "--coverage.reportsDirectory=$out" --coverage.reportOnFailure=true >/dev/null 2>&1) ||
       echo "gates: coverage run failed in $pkg; its files score 0%" >&2
+    integration_coverage "$pkg" "$out"
   done <"$list.pkgs"
 }
 
@@ -149,7 +271,22 @@ case "$gate" in
           pkg="$(package_of "$f")"
           if in_workspace && [ "$pkg" != "." ] &&
             { ls "$pkg"/vitest.config.* >/dev/null 2>&1 || grep -q '"vitest"' "$pkg/package.json"; }; then
-            mutate_run "$f" "$@" --test-command "cd $pkg && npx vitest related --run ${f#"$pkg"/}"
+            cmd="cd $pkg && npx vitest related --run ${f#"$pkg"/}"
+            tests="$(integration_tests_for "$f" "$pkg" | tr '\n' ' ')"
+            count="$(printf '%s' "$tests" | wc -w | tr -d ' ')"
+            if [ -z "$tests" ]; then
+              mutate_run "$f" "$@" --test-command "$cmd"
+            elif [ "$count" -gt "$INTEGRATION_MAX_TESTS" ]; then
+              echo "gates: integration tests not run for $f: $count import it, over INTEGRATION_MAX_TESTS=$INTEGRATION_MAX_TESTS"
+              mutate_run "$f" "$@" --test-command "$cmd"
+            elif integration_up; then
+              # One worker: every mutant's tests empty the same database.
+              mutate_run "$f" "$@" --max-workers 1 --test-command \
+                "$cmd --passWithNoTests && npx vitest run --config $(integration_config "$pkg") $tests"
+            else
+              integration_skipped "$f"
+              mutate_run "$f" "$@" --test-command "$cmd"
+            fi
           else
             printf '%s\n' "$f" >>"$list.rest"
           fi

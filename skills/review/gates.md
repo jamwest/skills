@@ -31,6 +31,26 @@ gates.sh <crap|dry|mutate> [--since <ref>] [-- <tool args>...]
   fail there. `gates.sh` runs each changed file in a Vitest package on its own, with
   `cd <package> && npx vitest related --run <file>`. If you do pass a command, it must `cd` into
   the one package that owns every file in the run.
+- **Integration tests run only with a throwaway database.** A package's default Vitest config
+  often excludes `*.integration.test.*`, so `vitest related` finds nothing for a module tested
+  only that way. When the package has `vitest.integration.config.*`, `gates.sh` adds the file's
+  integration tests: the sibling `<stem>.integration.test.*`, or when there is none, the
+  integration tests that import it by a relative path. Not `vitest related`, which pulls in every integration test
+  that reaches the file through a composition module. Those tests run with one worker, after
+  `gates_integration_up` from `~/runs/<repo>/gates.env` has exported the env for a throwaway
+  database. `gates_integration_down` drops it on exit. The `crap` and `mutate` coverage step
+  runs the same tests and merges their LCOV into the package report.
+- **No hook means not measured.** `gates: integration tests not run for <file>` means the
+  repo's `gates.env` has no working `gates_integration_up`. Mutants those tests would kill
+  read as survivors and the file scores lower coverage. Say **Integration tests not run** in
+  the report, and mutate the decision lines by hand.
+- **A composition module gets no integration run.** When a file has no sibling and more than
+  `INTEGRATION_MAX_TESTS` (default 5, set it in `gates.env`) integration tests import it,
+  `gates.sh` prints `gates: integration tests not run for <file>: <n> import it`
+  and runs only its unit tests. A run over the whole integration suite per mutant takes too long.
+- **Only the selected integration tests count.** A line that only another module's test runs
+  reads as uncovered, and a mutant only that test would kill reads as a survivor. Check for that
+  before you call it a gap.
 - **Gate failed to build is not "not installed".** `gates: build failed: <error>` means mutator
   could not run the unmutated tests in its copy, and nothing was measured. Say **Gate failed to
   build** in the report with that error line, then do the manual step. Don't call it "can't
@@ -65,6 +85,9 @@ CRAP 10 and duplicate score 0.82. To change them for one repo, write
 CRAP_THRESHOLD=15
 DRY_THRESHOLD=0.9
 ```
+
+The same file holds the integration database hooks, `gates_integration_up` and
+`gates_integration_down`. `gates.sh` sources it from the repo root.
 
 ## Files the tools write
 
