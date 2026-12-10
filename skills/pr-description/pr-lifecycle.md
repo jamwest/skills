@@ -1,4 +1,4 @@
-# PR lifecycle: draft, force-push, ready
+# PR lifecycle: draft, force-push, ready, ticket status
 
 Shared by `/implement`, `/fleet-command` and `/pr-description`. Skip all of it when
 `CONTRIBUTING.md` says the repo is trunk-based with no PRs: commit to the base branch instead.
@@ -44,3 +44,32 @@ Bitbucket: `atlassian-cli bb api -X put -d '{"draft":false}' /2.0/repositories/<
 then `atlassian-cli bb pr update <repo> <id> --reviewers <uuid>,...`.
 
 If a check fails, say which, and don't ask.
+
+Once the PR is ready, move the subtask to the in-review status (see *Ticket status*).
+
+## After merge
+
+When you see a subtask's PR merged (a PR state change in `/fleet-command`, or the user says so),
+move the subtask to the done status. When every subtask of the parent is done, tell the user and
+ask before moving the parent: it may still wait on a release or a product sign-off.
+
+## Ticket status
+
+Move the issue in the tracker when the work changes state:
+
+| When | Issue | Target status |
+| --- | --- | --- |
+| `/implement` starts building (step 3 done) | the subtask, and its parent | in progress |
+| `/fleet-command` dispatches its first subtask | the parent | in progress |
+| PR marked ready (not when opened as a draft) | the subtask | in review |
+| PR merged | the subtask | done |
+
+`docs/agents/issue-tracker.md` names the statuses in order. The command is in
+`.claude/agent-context/issue-tracker.local.md`. If the doc names no statuses, skip this and say
+the field is missing.
+
+- Move by the target status name, never by a hard-coded transition id.
+- Never move an issue backwards. An issue already at or past the target stays where it is. An
+  issue in a status off the line (such as Blocked) stays too: say so.
+- If the move fails, or the workflow doesn't offer it from the current status, report it and carry
+  on. Never stop the work over a status.

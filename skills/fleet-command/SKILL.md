@@ -24,8 +24,9 @@ same pipeline position (`grill → change-plan → implement → review`), but f
 - **Merge into shared branches** — subtask branches merge into the merge target from step 4 only
   through reviewed PRs. The only merges this skill makes are
   local ones that build a dependent subtask's starting point from its blockers' branches (step 6).
-- **Update ticket status or close subtasks** — issue management stays manual, same convention
-  `/implement` uses.
+- **Move subtask statuses** — each `/implement` agent moves its own subtask. This skill moves only
+  the parent, and asks before moving it to done
+  ([pr-lifecycle.md](../pr-description/pr-lifecycle.md), *Ticket status*).
 
 ## Process
 
@@ -104,6 +105,9 @@ worktree guard), that is the session's worktree, not the main checkout. The guar
 Write, `cd` and git in worktrees nested inside the session's worktree, and refuses them anywhere
 else. So nesting lets the agents and you work there with the normal tools, no `/tmp` scripts. Check
 `.worktrees/` is ignored (`git check-ignore .worktrees/x`) and add it to `.gitignore` if not.
+
+When you dispatch the first subtask, move the parent to the in-progress status
+([pr-lifecycle.md](../pr-description/pr-lifecycle.md), *Ticket status*).
 
 For each subtask in the current layer, up to the concurrency cap at a time:
 

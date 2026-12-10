@@ -85,6 +85,10 @@ It stops only for a product call the plan didn't settle, a file list over budget
 contradiction with the ticket plan. Then this skill stops too and asks, through the questions
 file. Otherwise carry on without asking.
 
+When the plan is written and nothing stopped it, move the subtask to the in-progress status, and
+its parent too when the parent is still earlier
+([pr-lifecycle.md](../pr-description/pr-lifecycle.md), *Ticket status*).
+
 Also note, in context:
 
 - The public interface(s) to add or change — the shape callers need, nothing more
