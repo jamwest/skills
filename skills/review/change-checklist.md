@@ -46,12 +46,16 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
 - **Plan:** for each new failure, what does the user see, and can they do anything about it?
   The person who deploys and configures the app is a user too. For each new setting, what do they
   see when the value is wrong?
+  For each query the subtask adds to an existing page, what does the page show while it loads and
+  when it fails? Only the part that needs the data waits or shows the error.
 - **Review:** for each failure return or caught error, trace it to what the user is shown. Flag a
   message that blames the wrong thing, a failure swallowed with nothing shown, and a retry that
   cannot succeed. For each new env key or setting, try bad values: empty, missing the scheme
   (`example.com` for a URL), only the scheme (`https://`), the wrong type. Flag a value that
   crashes startup with an error that does not name the key, or hides the other errors in the same
-  check.
+  check. For each query the diff adds to a page that already showed content, make it fail. Flag a
+  loading or error state that replaces content the page showed before, such as a failed second
+  call that hides the whole list and its links.
 
 ## (d) States the change reads
 
