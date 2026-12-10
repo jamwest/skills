@@ -96,6 +96,9 @@ option.
   **Left, with reason** list if the caller (`/implement`) passed one, the Evidence block from
   step 4 if one exists, and nothing else — unless something is genuinely risky (migration,
   flag flip, breaking change), in which case one Note bullet, no more.
+- **Every claim needs a test.** For each behaviour a bullet promises ("every refusal is
+  logged"), find the test that fails when that behaviour is removed. If there is none, drop the
+  claim, or tell the caller the test is missing. Don't write it anyway.
 
 ### 6. Present, then offer to push
 
