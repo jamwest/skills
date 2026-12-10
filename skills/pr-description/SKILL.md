@@ -98,7 +98,10 @@ option.
   flag flip, breaking change), in which case one Note bullet, no more.
 - **Every claim needs a test.** For each behaviour a bullet promises ("every refusal is
   logged"), find the test that fails when that behaviour is removed. If there is none, drop the
-  claim, or tell the caller the test is missing. Don't write it anyway.
+  claim, or tell the caller the test is missing. Don't write it anyway. A claim about how a
+  dependency or the runtime behaves ("the library reads the address once at startup", "this
+  check passes silently in the browser") needs proof too. Read the installed source
+  (`node_modules/<pkg>/dist/...`) or run it. Don't write it from memory.
 
 ### 6. Present, then offer to push
 
