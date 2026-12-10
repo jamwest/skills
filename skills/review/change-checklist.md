@@ -162,6 +162,8 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   behind a flag, for some tenants or for some roles, what happens to everyone outside it? When the
   subtask renames a thing, list the old name's uses across the whole repo: code, comments, docs,
   the glossary, not only the files in the subtask.
+  When the subtask shows a set that another screen also shows (a clinic's questionnaires), do both
+  use the same order and the same names? Get both from one shared helper.
   For each value the browser works out (today's date, "overdue", a shown name), is it still right
   when the page stays open past midnight or through sleep? Is it right with each display flag on
   and off? Search and sort must use the same value the screen shows.
@@ -179,7 +181,9 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   For a removal or replacement, read the replacement's gate (flag, tenant setting, role) and flag
   any user who had the old behaviour and gets neither. For a rename, grep the old name across the
   whole repo, including comments and docs in files the diff doesn't touch, and flag every use that
-  now names something that no longer exists. For a date or time worked out once in the browser,
+  now names something that no longer exists. For a set the diff shows, find every other screen
+  that shows the same set. Flag a different order or different names, and a sort written twice
+  instead of shared. For a date or time worked out once in the browser,
   flag a page that keeps the old value after midnight or sleep. For a search or sort on a display
   value, flag one that ignores a flag the display obeys. For changed copy, find every branch that
   renders it and flag one where the words are false. For a value rendered from the router location

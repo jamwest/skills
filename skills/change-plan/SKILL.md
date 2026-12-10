@@ -82,7 +82,8 @@ For each thing the ticket changes, find and list as **Touch points** (file, one-
 These are the gaps reviews keep finding late. Examples: a daily job and a weekly job that must
 agree on timing, but each works it out alone. A new close path that the invite-withdraw path
 doesn't get. Audit rows written with the wrong accessor type on one path. A review screen that
-uses labels for ongoing actions on one-time actions.
+uses labels for ongoing actions on one-time actions. Two screens that show the same set in a
+different order or under different names.
 
 On a wide ticket, run up to three Explore subagents in parallel (`model: haiku`), one per area,
 each given the ticket text and the names to trace. They only locate code; merge their lists
