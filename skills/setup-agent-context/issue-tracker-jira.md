@@ -13,9 +13,9 @@ Recorded when this file was written. Update them if they change.
 - **Issue types**: `Story` for features, `Task` for chores, `Bug` for defects, `<SUBTASK_TYPE>`
   (`Sub-task` or `Subtask`) under a parent ticket.
 - **Link types**: `Blocks` for dependencies, `Relates` for anything else.
-- **Statuses, in order**: `<STATUSES>` (e.g. `To Do` → `In Progress` → `In Review` → `Done`).
-  Mark which ones are in progress, in review and done. Off the line: `<OTHER_STATUSES>` (e.g.
-  `Blocked`). Skills move issues forward along this line, never back.
+
+The board's statuses, and when to move an issue, are not in this file. They are in
+`~/.claude/agent-context/jira.md` on each machine, shared by every repo on the board.
 
 ## How your machine talks to Jira
 

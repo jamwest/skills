@@ -32,6 +32,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `docs/adr/` and any `src/*/docs/adr/` directories
 - `docs/agents/` — does this skill's prior output already exist?
 - `.claude/agent-context/issue-tracker.local.md` and `.claude/agent-context/code-host.local.md` — this machine's commands for the tracker and host. Check `git check-ignore -q .claude/agent-context/issue-tracker.local.md` too.
+- `~/.claude/agent-context/` — board files shared by every repo on this machine (for Jira: `jira.md`, with the board's statuses and when to move an issue)
 - `.claude/scratch/` — sign that a local-markdown issue tracker convention is already in use
 
 ### 2. Present findings and ask
@@ -52,7 +53,7 @@ Default posture: local markdown unless the user says otherwise. If a `git remote
 
 - **Local markdown** (default) — issues live as files under `.claude/scratch/<feature>/`, gitignored (good for solo projects or repos without a remote)
 - **GitHub** — issues live in the repo's GitHub Issues (uses the `gh` CLI)
-- **Jira** — issues live in a Jira Cloud project (uses `atlassian-cli`). If picked, also fill the template's site values: project key, board ID, story points field ID, and subtask type name — run the discovery commands in [issue-tracker-jira.local.md](./issue-tracker-jira.local.md) and confirm the results with the user
+- **Jira** — issues live in a Jira Cloud project (uses `atlassian-cli`). If picked, also fill the template's site values: project key, board ID, story points field ID, and subtask type name — run the discovery commands in [issue-tracker-jira.local.md](./issue-tracker-jira.local.md) and confirm the results with the user. If `~/.claude/agent-context/jira.md` doesn't exist, offer to create it: the board's statuses in order, which one is in progress, in review and done, when to move an issue, and the move command. It is on this machine, not committed, and shared by every repo on the board. Skills read it to move ticket status. Don't put statuses in `docs/agents/issue-tracker.md`
 - **Other** (Linear, Bitbucket Issues, etc.) — ask the user to describe the workflow in one paragraph; the skill will record it as freeform prose
 
 **This machine.** For GitHub, Jira, or Other, also ask how this developer's machine reaches the tracker. Default to the CLI in the matching `.local.md` template. If they use something else (an MCP, a different CLI), write the local file from their description instead. Shared facts go in `docs/agents/issue-tracker.md`, which is committed. Commands go in `.claude/agent-context/issue-tracker.local.md`, which is not — tools differ from one developer's machine to the next.

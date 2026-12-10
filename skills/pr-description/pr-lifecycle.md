@@ -64,9 +64,11 @@ Move the issue in the tracker when the work changes state:
 | PR marked ready (not when opened as a draft) | the subtask | in review |
 | PR merged | the subtask | done |
 
-`docs/agents/issue-tracker.md` names the statuses in order. The command is in
-`.claude/agent-context/issue-tracker.local.md`. If the doc names no statuses, skip this and say
-the field is missing.
+The board's statuses in order, which status has each role, and the move command are in a board
+file in `~/.claude/agent-context/` (for Jira: `~/.claude/agent-context/jira.md`). It is on this
+machine, not in the repo, because one board can hold the work of several repos. Read it before
+`docs/agents/issue-tracker.md`. Where the two disagree on statuses or moves, the board file wins.
+If the board file is missing, skip this and say so.
 
 - Move by the target status name, never by a hard-coded transition id.
 - Never move an issue backwards. An issue already at or past the target stays where it is. An
