@@ -64,11 +64,12 @@ Each smell reads _what it is_ → _how to fix_; match it against the diff:
 - **Middle Man** — a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest** — a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-Three more checks sit beside the smells. Like the smells, each is a judgement call:
+Four more checks sit beside the smells. Like the smells, each is a judgement call:
 
 - **Hand-written check the library already has** — validation or parsing written by hand (a `refine` that parses a URL, a regex for an email, a manual date parse) when the library in use already offers it, such as zod's `z.url({ protocol })`. Hand-written checks often run on input the library has already refused, and then throw. → use the library's own check.
 - **Setting that repeats another** — for each new env key or setting, list the existing keys whose meaning overlaps (grep the env schemas and the infra that sets them). Flag a new key whose value can be built from an existing one, and an existing key the new one shows is redundant. → build the value from the existing key.
 - **New domain term** — for each new name for a domain idea (a setting, a UI concept, a type), check `CONTEXT.md`: the terms it defines and its _Avoid_ lists. Grep the repo for the same word already used for something else. Flag a term the glossary lacks, and a word that now means two things. → add the term to the glossary, or pick another word.
+- **Doc that states what the repo can't check** — a doc, glossary entry or runbook in the diff that states environment or infra state: which roles hold a permission in each environment, how many hostnames are in use, a flag name that will be removed. These facts go out of date, or are already false. → state only what the code guarantees, and name where the config lives (the infra variable, the WorkOS environment) instead of copying its values. A runbook names the step ("turn on the feature flags the new organisation needs"), not today's flag names.
 
 ### 4. Spawn the sub-agents in parallel
 
@@ -79,7 +80,7 @@ Every prompt must end with: _"Do not invoke `/review` or spawn additional agents
 **Standards sub-agent prompt** — include:
 
 - The full diff command and commit list.
-- The contents of `CONTRIBUTING.md`'s "Coding standards" section (or a note that none exist), **plus the smell baseline and the three checks beside it from step 3** pasted in full — the sub-agent has no other access to them.
+- The contents of `CONTRIBUTING.md`'s "Coding standards" section (or a note that none exist), **plus the smell baseline and the four checks beside it from step 3** pasted in full — the sub-agent has no other access to them.
 - The output of `<skill-dir>/gates.sh dry --since <fixed-point>` and `<skill-dir>/gates.sh crap --since <fixed-point>` (see [gates.md](./gates.md)), run by you before spawning. Tell the sub-agent each duplicate pair is a candidate for **Duplicated Code** and each function over the CRAP threshold a candidate for a split or a missing test: it confirms or dismisses each by reading the hunk. If either printed `gates: not installed`, leave it out and put **Gates not installed** in the report.
 - The brief: "Report — per file/hunk where relevant — (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls — documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
