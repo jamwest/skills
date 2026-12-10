@@ -46,6 +46,8 @@ Read each target file and check it against the five categories below. Like `revi
   - An expected value built by the same constant, template or function the code uses (`expect(msg).toBe(COPY.conflict(names))`). Edit the template and the code and the test change together. Flag it unless the test also asserts the fact the spec cares about as a literal (the clinic name, the number). → Fix: add the literal check, e.g. `toContain("Botany")`.
   - An assertion on the value the test's own mock returns (the mock returns a fixed message, the test looks for that text). It checks plumbing only and can't catch wrong wording. Flag it when the test name promises more ("shows the clash, naming the clinics"). → Fix: name the test for the plumbing, use an arbitrary value (`"msg-1"`), and pin the real wording in a test of the code that produces it.
   - A mock that returns a shape the real dependency never returns (missing `id`, wrong type), so the code path that uses it isn't the one production runs.
+  - A test that sets up two cases the code must each handle (one action completed and one archived), where either case alone makes it pass. Narrow the code to drop one case and the test stays green. → Fix: one test per case, each with only that case's data.
+  - A bug fix with no test that sets up only the bug's conditions. A test that mixes the bug's conditions with a case that already worked passes on the old code. → Fix: add the test that fails on the old code alone.
   - A behaviour the diff adds (an option, a field on a second query, a second component variant) with no test at all.
   - A test that would still pass if every function it calls returned nothing.
 
