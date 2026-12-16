@@ -32,6 +32,24 @@ Set the tier from that file, using the whole diff. Count changed lines and files
 
 The tier only tells the user what to check themselves. It changes nothing that is posted: not the findings, their labels, the verdict, the draft comments or the recommended review status. Never mention it on the PR.
 
+### 1c. Find unconfirmed product decisions
+
+A product decision is a choice that changes what an end user sees, or what stops happening for them: what is included, the order, the wording, who can do it, when a message is sent.
+
+Read `docs/agents/issue-tracker.md` and the `.claude/agent-context/issue-tracker.local.md` it points to. Fetch the PR's ticket, its parent, and any ticket either one names for the behaviour in this PR. Read the description, comments, creator and status of each. If there is no ticket, or it can't be read, say so in one line in the summary and skip this step.
+
+List each choice of this kind in the diff, then look for where it was decided. Compare with the parent, not only the subtask: a subtask can state as settled what its parent leaves open. Report only these:
+
+- **Still open:** the parent or a linked ticket marks it TBC or lists it as a question, and no later reply from someone else settles it. A comment that announces a default ("until then, we do X") is not an answer.
+- **Only in the subtask:** the parent doesn't mention it. Say who created the subtask, and whether they also wrote the PR.
+- **Only in the code:** no ticket mentions it.
+
+Leave out a choice that follows an existing pattern in the app or a rule in `CONTEXT.md` or an ADR that was there before this PR. An entry the PR itself adds is not a confirmation. Put the choices most costly to reverse first, and show at most five. Give the count of the rest.
+
+Say "no record of this being decided", never "this wasn't decided": chat and meetings can't be seen from here. Quote the ticket line that leaves it open.
+
+Like the tier, this only tells the user what to check. It changes nothing that is posted, and is never mentioned on the PR unless the user asks for it.
+
 ### 2. Check the user's concerns
 
 Split the free-text concerns into separate claims. For each one, find the evidence in the diff and the code around it, then mark it **confirmed**, **partly confirmed**, or **refuted**, with file:line. A concern can be refuted. Say so plainly when it is. Don't stretch weak evidence to agree with the user.
@@ -84,6 +102,7 @@ Drop a finding, or keep it for the user's summary only, when:
 Reply in this shape:
 
 - **Review tier:** first line of the reply. The tier, the reason in one line, and for a critical tier the line ranges to read.
+- **Unconfirmed product decisions:** from step 1c, straight after the tier. One line each: what the end user sees, its kind (still open, only in the subtask, only in the code), the ticket evidence, and who could confirm it when the ticket names them. If there are none, say so in one line.
 - A short opening line on whether the user's concerns hold, then one paragraph on what the PR does and what it doesn't wire up yet.
 - One subsection per concern: the verdict, then the evidence. Use a table when you compare "PR does" with "should use".
 - **Make it work:** ✅, ⚠️ or ❌. Is the logic correct and tested? Is it reachable yet? Which external sign-offs are still open?
