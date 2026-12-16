@@ -92,6 +92,10 @@ option.
   mention a ticket-prefixed format yet, use the pattern anyway and tell the user
   `CONTRIBUTING.md` is missing it — don't silently improvise a different one next time.
   Without an issue key, just the short summary.
+- **Review tier**: if `.claude/agent-context/critical-code.local.md` exists, the body's first
+  line is `**Review tier:** <tier>` from that file, set from the whole diff. For a critical tier,
+  add one line naming the files and line ranges a person must read. Without the file, leave this
+  out.
 - **Body**: a Summary of 2-4 bullets (what and why, never a restated diff), the
   **Left, with reason** list if the caller (`/implement`) passed one, the Evidence block from
   step 4 if one exists, and nothing else — unless something is genuinely risky (migration,

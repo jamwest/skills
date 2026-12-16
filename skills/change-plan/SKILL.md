@@ -50,6 +50,8 @@ The skill has two sizes:
   branch and coding standards.
 - The checklist.
 - The run file and questions file for this ticket, if they exist. An answered question is settled.
+- `.claude/agent-context/critical-code.local.md`, if it exists: the areas that count as critical
+  and the review tiers. If it is missing, skip every review-tier step.
 
 ### 2. Pick the size
 
@@ -119,6 +121,8 @@ little as it can, in a PR a reviewer can read in one sitting. For each subtask:
 - **Non-test files**: the exact list. This is the subtask's file budget. Tests and fixtures don't
   count.
 - Depends on, and kind (seam or behaviour)
+- **Review tier**, when the critical-code file exists: the tier it gives, and for a critical tier
+  the files (and the functions in them) a person must read
 
 Record a dependency when:
 
