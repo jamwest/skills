@@ -44,7 +44,7 @@ List each choice of this kind in the diff, then look for where it was decided. C
 - **Only in the subtask:** the parent doesn't mention it. Say who created the subtask, and whether they also wrote the PR.
 - **Only in the code:** no ticket mentions it.
 
-Leave out a choice that follows an existing pattern in the app or a rule in `CONTEXT.md` or an ADR that was there before this PR. An entry the PR itself adds is not a confirmation. Put the choices most costly to reverse first, and show at most five. Give the count of the rest.
+Leave out a choice that follows an existing pattern in the app or a rule in `CONTEXT.md` or an ADR that was there before this PR. An entry the PR itself adds is not a confirmation. Reusing a pattern for a new kind of thing is still a choice, so report it: letting a patient end a medicine the way they end a walking goal is one. Put the choices most costly to reverse first, and show at most five. Give the count of the rest.
 
 Say "no record of this being decided", never "this wasn't decided": chat and meetings can't be seen from here. Quote the ticket line that leaves it open.
 
