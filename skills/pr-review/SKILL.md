@@ -24,6 +24,14 @@ Read `docs/agents/code-host.md`. If the host is not Bitbucket, stop and tell the
 
 Read the PR description closely. Note anything the author says they put off on purpose ("left alone to keep this PR additive", "worth extracting later"). Step 3 checks those.
 
+### 1b. Set the review tier
+
+Read `.claude/agent-context/critical-code.local.md`. It is gitignored, so in a worktree read it from the main checkout. If it is missing, skip this step and say so in one line in the summary.
+
+Set the tier from that file, using the whole diff. Count changed lines and files without tests, fixtures and evals. Judge by what the code does, not only by the listed paths. For a critical tier, list the files and line ranges the user must read, and what to check in each. If the PR carries a risk that no area in the file covers, name it, so the user can add it to the list.
+
+The tier only tells the user what to check themselves. It changes nothing that is posted: not the findings, their labels, the verdict, the draft comments or the recommended review status. Never mention it on the PR.
+
 ### 2. Check the user's concerns
 
 Split the free-text concerns into separate claims. For each one, find the evidence in the diff and the code around it, then mark it **confirmed**, **partly confirmed**, or **refuted**, with file:line. A concern can be refuted. Say so plainly when it is. Don't stretch weak evidence to agree with the user.
@@ -75,6 +83,7 @@ Drop a finding, or keep it for the user's summary only, when:
 
 Reply in this shape:
 
+- **Review tier:** first line of the reply. The tier, the reason in one line, and for a critical tier the line ranges to read.
 - A short opening line on whether the user's concerns hold, then one paragraph on what the PR does and what it doesn't wire up yet.
 - One subsection per concern: the verdict, then the evidence. Use a table when you compare "PR does" with "should use".
 - **Make it work:** ✅, ⚠️ or ❌. Is the logic correct and tested? Is it reachable yet? Which external sign-offs are still open?
