@@ -43,6 +43,13 @@ Run all of these, even when the user gave concerns:
   - new copies of a rule that already lives in another module
 
   When you find one, name the seam: what splits from what, and what each caller then composes. Ask for it as its own `refactor` commit before the feature commit, and mark it **blocking**. The point is to teach how to build for the next caller, not just to approve this one. Leave it non-blocking only when the module has exactly one caller and no second one is planned.
+- **Brittle and useless tests.** For each test file the diff adds or changes, apply [/brittle-tests](../brittle-tests/SKILL.md) to the added tests. Flag a test that:
+  - only restates a literal value the code or stylesheet already states (a CSS token, a colour, a radius, a class name, a copy string) with no behaviour behind it
+  - asserts a call order, mock call count or internal function shape instead of what the user sees or what the function returns
+  - would stay green if the behaviour it names were removed (ask: does deleting the guarded line turn it red?)
+  - locks in an implementation detail that a refactor of the same behaviour would break
+
+  Keep a test that guards a rule someone could delete by mistake (a `:empty` hide, an access check, a query filter). For each flagged test, name the behaviour it should check, or ask for it to be deleted. Mark it **non-blocking** unless the test is the only check of a security or data rule, in which case it's **blocking**. Put it under the non-blocking cap in step 3b. Deleting a useless test is a valid ask, so don't require a replacement.
 - **Smell baseline.** Apply the smells in step 3 of [/review](../review/SKILL.md), and the three checks beside them (library checks, settings that repeat another, new domain terms), with its rules: the repo's own standards override, and each smell is a judgement call.
 - **Repo standards.** Apply `CONTRIBUTING.md`'s coding standards and the memory or steering rules that cover this area (coverage allowlists, comment policy, package boundaries).
 - **Code comments.** Read the Comments section of `CONTRIBUTING.md`. Then list every comment line the diff adds, including `/** */` doc comments on functions and types. Judge each one on its own:
@@ -61,6 +68,7 @@ Drop a finding, or keep it for the user's summary only, when:
 - **It asks for a test that cannot fail for the right reason.** Don't ask for a test that something is absent ("nothing adds a manifest link"), or for CSS-only behaviour a test runner cannot see (media queries, layout). Apply the rules in [/brittle-tests](../brittle-tests/SKILL.md). Ask for a test only when it would go red if the behaviour broke, and name that behaviour. When a test is missing because there is no harness, suggest moving the decision into a unit that has tests (see [/implement tests.md](../implement/tests.md)), not building a harness.
 - **It can only be checked after deploy.** A check that needs a real browser or a deployed environment is not a finding against the PR. Check that the description or a named ticket records it as a step after deploy. Comment only if nothing does.
 - **It is a list of what you didn't check.** Don't post a "not checked" or "not verified" section. It gives the author nothing to act on. A bug you suspect but couldn't prove, or a part where you're not sure how it works, becomes a `question` comment on the line. Give the scenario and ask the author to check it and fix it, or show proof that it works. Anything else you didn't check, leave out.
+- **The author would decline it.** Sort each finding with [review-asks.md](./review-asks.md). Mark a comment **blocking** only when its class is Blocking. A non-blocking ask for a new mechanism that the test there would decline goes in the summary, not on the PR.
 - **Nothing goes wrong if it's ignored.** Each non-blocking comment says what goes wrong if the author ignores it. If you can't name it, drop the comment. Keep at most three non-blocking comments beyond the user's concerns. Put the rest in the summary for the user, not on the PR.
 
 ### 4. Summarise
