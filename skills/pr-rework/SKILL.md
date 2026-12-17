@@ -1,6 +1,6 @@
 ---
 name: pr-rework
-description: Work through the review comments on your own open pull request. Checks each reviewer claim against the code, sorts every open thread (blocking, take it, decline, follow-up ticket, nit) using the shared review-asks table, and finds every doc, comment, test name and PR description line that states the behaviour a fix changes. Pauses once for the user to approve the triage, then fixes red-first, runs one /review and /brittle-tests round, pushes, and replies on each thread with the commit and the test that pins it. Use when the user says "fix up PR 123", "address the review comments", "rework my PR", or their PR has changes requested. Not for reviewing someone else's PR — that is /pr-review.
+description: Work through the review comments on your own open pull request. Checks each reviewer claim against the code, sorts every open thread (blocking, take it, decline, follow-up ticket, nit) using the shared review-asks table, and finds every doc, comment, test name and PR description line that states the behaviour a fix changes. Pauses once for the user to approve the triage, then fixes red-first, runs one /review and /brittle-tests round when non-test code changed, pushes, and replies on each thread with the commit and the test that pins it. Use when the user says "fix up PR 123", "address the review comments", "rework my PR", or their PR has changes requested. Not for reviewing someone else's PR — that is /pr-review.
 subagent-role: worker
 model: opus
 argument-hint: "PR id or URL"
@@ -8,7 +8,7 @@ argument-hint: "PR id or URL"
 
 # PR Rework
 
-Answer the review on the user's own PR without churn. Churn has two causes, and this skill guards against both. A fix breaks something new: the review round in step 6 catches it. A fix leaves an old statement behind (a doc line, a code comment, a test name, the PR description): the ripple list in step 4 catches it.
+Answer the review on the user's own PR without churn. Churn has two causes, and this skill guards against both. A fix breaks something new: the checks and review round in step 6 catch it. A fix leaves an old statement behind (a doc line, a code comment, a test name, the PR description): the ripple list in step 4 catches it.
 
 ## Process
 
@@ -54,7 +54,7 @@ For each fix:
 - Update every ripple site in the same commit.
 - One commit per concern, in the format `CONTRIBUTING.md` gives. Don't rewrite commits that are already pushed unless the PR is a draft.
 
-Run the repo's checks (lint, typecheck, tests, docs check). Then run `/review` and `/brittle-tests` against the head the rework started from, without asking. Fix what they find. Run a second round only if the first found a bug or a wrong plan answer. Check that no fix brought back a point an earlier thread raised.
+Run the repo's checks (lint, typecheck, tests, docs check). When the rework changed only tests, docs or comments, stop there: prove each new test fails when the line it pins is broken, and say in the report that you skipped the review round. When it changed any other file, run `/review` and `/brittle-tests` against the head the rework started from, without asking. Fix what they find. Run a second round only if the first found a bug or a wrong plan answer. Check that no fix brought back a point an earlier thread raised.
 
 ### 7. Push and reply
 
