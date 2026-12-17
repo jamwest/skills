@@ -30,7 +30,7 @@ For each open thread, read the whole comment, then the code, doc or line it cite
 
 ### 3. Sort each thread
 
-Sort each thread with [review-asks.md](../pr-review/review-asks.md): blocking, take it, decline, follow-up ticket or nit. A refuted claim is not a class. It gets a reply with the evidence. When two reviewers ask for the same thing, sort it once and reply on both threads.
+Sort each thread with [review-asks.md](../pr-review/review-asks.md): blocking, take it, decline, follow-up ticket or nit. Answer its three questions for every thread that is not blocking, before you pick the class. A confirmed claim still has to be worth fixing. A refuted claim is not a class. It gets a reply with the evidence. When two reviewers ask for the same thing, sort it once and reply on both threads.
 
 ### 4. List the ripple of each fix
 
@@ -44,7 +44,7 @@ Put the ripple sites in the triage. A site that already says the new thing is no
 
 ### 5. Show the triage and wait
 
-Show one table: number, reviewer, anchor, claim (confirmed / refuted / misread risk), class, planned action, ripple sites. Under it, draft each decline reply in full, following review-asks.md. Then stop and wait for the user to say go, or to change a call.
+Show one table: number, reviewer, anchor, claim (confirmed / refuted / misread risk), class, why it is worth it, planned action, ripple sites. "Why it is worth it" is one line: what goes wrong without the fix, and who would notice. If you can't write a strong line, the thread is a decline. Under the table, draft each decline reply in full, following review-asks.md. Then stop and wait for the user to say go, or to change a call.
 
 ### 6. Fix, then review
 

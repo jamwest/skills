@@ -7,8 +7,8 @@ Both sides of a review use this file. `/pr-review` uses it to label the comments
 | Class | What it is | What the author does |
 |---|---|---|
 | **Blocking** | Wrong behaviour. A doc, comment or PR description that says something false. A bug fix with no test that fails on the old code. A security or data problem. | Always fix, in this PR. |
-| **Take it** | Cheap (minutes, not hours). Inside the files the PR already touches. Makes the code clearer or better tested. | Fix in this PR. |
-| **Decline** | A new mechanism (a script, an abstraction, a pipeline step, a new check) for a failure that is rare, already caught by a gate, or loud when it happens. | Reply with the reasons (below). No change. |
+| **Take it** | Cheap (minutes, not hours). Inside the files the PR already touches. Makes the code clearer or better tested. **And** it passes the test below: without it, something likely or silent goes wrong. Correct and cheap is not enough. | Fix in this PR. |
+| **Decline** | Any non-blocking ask that fails the test below: the failure is rare, already caught by a gate, or loud when it happens. Often a new mechanism (a script, an abstraction, a pipeline step, a new check), but also a small test or some hardening. | Reply with the reasons (below). No change. |
 | **Follow-up ticket** | Worth doing, but outside this PR's ticket, and you would really schedule it. | Create the ticket, reply with its key. If you would not schedule it, it is a decline. |
 | **Nit** | Wording, naming or style that changes nothing a user or the next developer sees. | Take it if it is trivial. Otherwise ignore it, with no discussion. |
 
@@ -24,6 +24,13 @@ Ask three questions:
 
 Rare, noticed by an existing gate, and cheap to fix later means decline. Frequent, silent, or expensive later means take it or ticket it.
 
+Start from decline when the reviewer says there is no impact today, or when an existing test or a planned check already catches the failure. A confirmed claim is not a reason to take it: "no test covers this line" can be true and still not be worth a test.
+
+Two examples from one PR, both confirmed, both cheap:
+
+- **Take it:** no test pins a one-line setting. A wrong value would silently replace what the user has on screen, and nobody would know why. One assertion fixes it.
+- **Decline:** a customer name is not escaped in the page title. The names are fixed values in the repo, one is added a few times a year, and none has a character that breaks it.
+
 ## Writing a decline
 
 Write it for the reviewer, in short sentences with no idioms. Say what is right about the comment first, then answer the three questions, then name the better fix if the problem ever matters. Example:
@@ -38,4 +45,4 @@ Write it for the reviewer, in short sentences with no idioms. Say what is right 
 
 ## For reviewers
 
-Mark a comment **blocking** only when its class is Blocking. Before you post a non-blocking ask that adds a new mechanism, apply the test above. If it would be declined, keep it for the summary instead of posting it.
+Mark a comment **blocking** only when its class is Blocking. Before you post any non-blocking ask, apply the test above. If it would be declined, keep it for the summary instead of posting it.
