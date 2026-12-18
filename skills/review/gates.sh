@@ -234,11 +234,17 @@ fi
 
 case "$gate" in
   crap)
+    # Not xargs: it turns crapper's exit 2 (over the threshold) into 1.
     if [ -n "$since" ]; then
-      tr '\n' '\0' <"$list" | xargs -0 "$DIR/crapper/crapper" --threshold "$CRAP_THRESHOLD" "$@"
-    else
-      "$DIR/crapper/crapper" --threshold "$CRAP_THRESHOLD" "$@"
+      set -f
+      old_ifs=$IFS
+      IFS='
+'
+      set -- "$@" $(cat "$list")
+      IFS=$old_ifs
+      set +f
     fi
+    "$DIR/crapper/crapper" --threshold "$CRAP_THRESHOLD" "$@"
     ;;
   mutate)
     worst=0
