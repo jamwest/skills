@@ -67,6 +67,13 @@ gates.sh <crap|dry|mutate> [--since <ref>] [-- <tool args>...]
   `npm install` inside the package (which moves the whole tree away from the lockfile), and score
   everything 0%. When every site still reads 0% or "uncovered", don't trust the gate: say so, and
   run `npm ci` if anything installed packages.
+- **In a Cargo workspace, give `mutate` the workspace test command.** Its default for Rust is
+  `cargo test` in the nearest `Cargo.toml`, so a file that is only tested from another crate
+  reads as all survivors. Pass `-- --test-command "cargo test --workspace --locked"`. Rust
+  coverage needs `cargo-llvm-cov`, which the install script adds when `cargo` is on PATH.
+- **A killed mutant is not re-run when only the tests change.** The snapshot in `.metrics/mutate`
+  keys on the function's text. After weakening or deleting a test, add `-- --mutate-all`, or the
+  report still says KILLED.
 - **A result is a candidate.** A duplicate pair can be two things that only look alike. A survivor
   can be an equivalent mutant (the change makes no observable difference). Read the code before
   acting, and say which you dismissed and why.

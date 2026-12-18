@@ -79,6 +79,13 @@ for tool in "${TOOLS[@]}"; do
   fi
 done
 
+if command -v cargo >/dev/null && ! cargo llvm-cov --version >/dev/null 2>&1 &&
+  ! command -v cargo-tarpaulin >/dev/null; then
+  if command -v rustup >/dev/null; then rustup component add llvm-tools-preview; fi
+  cargo install cargo-llvm-cov --locked --quiet
+  echo "installed cargo-llvm-cov (Rust coverage for crap and mutate)"
+fi
+
 IGNORE_FILE="$(git config --global core.excludesfile || true)"
 IGNORE_FILE="${IGNORE_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore}"
 IGNORE_FILE="${IGNORE_FILE/#\~/$HOME}"
