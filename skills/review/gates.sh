@@ -21,6 +21,7 @@ DIR="${UB_TOOLS_DIR:-$HOME/.local/share/ub-tools}"
 CRAP_THRESHOLD=10
 DRY_THRESHOLD=0.82
 INTEGRATION_MAX_TESTS=5
+TEST_RE='(^|/)(tests?|specs?|__tests__|e2e|cypress)/|[._-](test|spec)\.[^/]+$|(^|/)test_[^/]+$|Tests?\.[^/.]+$'
 
 gate="${1:-}"
 [ $# -gt 0 ] && shift
@@ -57,7 +58,8 @@ fi
 list="$(mktemp)"
 integration_ready=""
 cleanup() {
-  rm -f "$list" "$list.pkgs" "$list.rest" "$list.out" "$list.it"
+  rm -f "$list" "$list.pkgs" "$list.rest" "$list.out" "$list.it" \
+    "$list.tests" "$list.force" "$list.forced" "$list.rest.inc" "$list.rest.all"
   if [ "$integration_ready" = yes ] && command -v gates_integration_down >/dev/null 2>&1; then
     gates_integration_down || echo "gates: gates_integration_down failed" >&2
   fi
@@ -266,6 +268,79 @@ case "$gate" in
       mutate_run "$@"
       exit "$worst"
     fi
+    # mutator's snapshot keys on a function's text, so a mutant killed before stays KILLED after
+    # its test is weakened or deleted. A file whose tests changed gets --mutate-all; the rest
+    # keep the differential run.
+    unit_of() {
+      _uo_d="$(dirname "$1")"
+      while [ "$_uo_d" != "." ] && [ ! -f "$_uo_d/package.json" ] && [ ! -f "$_uo_d/Cargo.toml" ] &&
+        [ ! -f "$_uo_d/go.mod" ] && [ ! -f "$_uo_d/pyproject.toml" ]; do
+        _uo_d="$(dirname "$_uo_d")"
+      done
+      printf '%s\n' "$_uo_d"
+    }
+    test_key() {
+      _tk_dir="$(dirname "$1")"
+      _tk_base="$(basename "$1")"
+      case "$_tk_dir" in
+        */__tests__) _tk_dir="${_tk_dir%/__tests__}" ;;
+        __tests__) _tk_dir=. ;;
+      esac
+      case "$_tk_base" in
+        test_*) _tk_stem="${_tk_base#test_}"; _tk_stem="${_tk_stem%.*}" ;;
+        *) _tk_stem="$(printf '%s\n' "$_tk_base" |
+          sed -E 's/([._-]integration)?[._-](test|spec)\.[^.]+$//; s/Tests?\.[^.]+$//')" ;;
+      esac
+      printf '%s/%s\n' "$_tk_dir" "$_tk_stem"
+    }
+    inline_tests_changed() {
+      case "$1" in *.rs) ;; *) return 1 ;; esac
+      _itc_line="$(grep -n -m1 '#\[cfg(test)\]' "$1" | cut -d: -f1)"
+      if [ -z "$_itc_line" ]; then
+        git show "$base:$1" 2>/dev/null | grep -q '#\[cfg(test)\]'
+        return
+      fi
+      git diff -U0 "$base" -- "$1" | awk -v t="$_itc_line" '
+        /^@@/ {
+          split($3, a, ","); c = substr(a[1], 2) + 0; d = (a[2] == "") ? 1 : a[2] + 0
+          if (c + (d > 0 ? d - 1 : 0) >= t) found = 1
+        }
+        END { exit found ? 0 : 1 }'
+    }
+    : >"$list.force"
+    case " $* " in
+      *" --mutate-all "* | *" --scan "*) ;;
+      *)
+        {
+          git diff --name-only --diff-filter=AMDR "$base"
+          git ls-files --others --exclude-standard
+        } | sort -u | grep -E "$TEST_RE" | grep -Ev '(^|/)(node_modules|vendor)/' >"$list.tests" || true
+        while IFS= read -r t; do
+          key="$(test_key "$t")"
+          hit=""
+          while IFS= read -r f; do
+            if [ "$(dirname "$f")/$(basename "${f%.*}")" = "$key" ]; then
+              printf '%s\t%s\n' "$f" "$t" >>"$list.force"
+              hit=yes
+            fi
+          done <"$list"
+          if [ -z "$hit" ]; then
+            unit="$(unit_of "$t")"
+            while IFS= read -r f; do
+              if [ "$(unit_of "$f")" = "$unit" ]; then printf '%s\t%s\n' "$f" "$t" >>"$list.force"; fi
+            done <"$list"
+          fi
+        done <"$list.tests"
+        while IFS= read -r f; do
+          if inline_tests_changed "$f"; then printf '%s\t%s\n' "$f" "its inline tests" >>"$list.force"; fi
+        done <"$list"
+        ;;
+    esac
+    cut -f1 "$list.force" | sort -u >"$list.forced"
+    while IFS= read -r f; do
+      why="$(awk -F '\t' -v f="$f" '$1 == f { print $2 }' "$list.force" | sort -u | head -3 | paste -sd, -)"
+      echo "gates: killed mutants re-run for $f: tests changed ($why)"
+    done <"$list.forced"
     # Each worker is a copy of the repo with most files linked, so turbo and commands that
     # run several packages fail inside it. In a workspace, each Vitest package's files get
     # their own run with only the tests that import them, unless the caller gave a command.
@@ -275,23 +350,24 @@ case "$gate" in
       *)
         while IFS= read -r f; do
           pkg="$(package_of "$f")"
+          if grep -qxF "$f" "$list.forced"; then all=--mutate-all; else all=""; fi
           if in_workspace && [ "$pkg" != "." ] &&
             { ls "$pkg"/vitest.config.* >/dev/null 2>&1 || grep -q '"vitest"' "$pkg/package.json"; }; then
             cmd="cd $pkg && npx vitest related --run ${f#"$pkg"/}"
             tests="$(integration_tests_for "$f" "$pkg" | tr '\n' ' ')"
             count="$(printf '%s' "$tests" | wc -w | tr -d ' ')"
             if [ -z "$tests" ]; then
-              mutate_run "$f" "$@" --test-command "$cmd"
+              mutate_run "$f" $all "$@" --test-command "$cmd"
             elif [ "$count" -gt "$INTEGRATION_MAX_TESTS" ]; then
               echo "gates: integration tests not run for $f: $count import it, over INTEGRATION_MAX_TESTS=$INTEGRATION_MAX_TESTS"
-              mutate_run "$f" "$@" --test-command "$cmd"
+              mutate_run "$f" $all "$@" --test-command "$cmd"
             elif integration_up; then
               # One worker: every mutant's tests empty the same database.
-              mutate_run "$f" "$@" --max-workers 1 --test-command \
+              mutate_run "$f" $all "$@" --max-workers 1 --test-command \
                 "$cmd --passWithNoTests && npx vitest run --config $(integration_config "$pkg") $tests"
             else
               integration_skipped "$f"
-              mutate_run "$f" "$@" --test-command "$cmd"
+              mutate_run "$f" $all "$@" --test-command "$cmd"
             fi
           else
             printf '%s\n' "$f" >>"$list.rest"
@@ -299,16 +375,23 @@ case "$gate" in
         done <"$list"
         ;;
     esac
-    if [ -s "$list.rest" ]; then
+    run_rest() {
+      _rr_list="$1"
+      shift
+      [ -s "$_rr_list" ] || return 0
       set -f
       old_ifs=$IFS
       IFS='
 '
-      set -- $(cat "$list.rest") "$@"
+      set -- $(cat "$_rr_list") "$@"
       IFS=$old_ifs
       set +f
       mutate_run "$@"
-    fi
+    }
+    grep -vxFf "$list.forced" "$list.rest" >"$list.rest.inc" || true
+    grep -xFf "$list.forced" "$list.rest" >"$list.rest.all" || true
+    run_rest "$list.rest.inc" "$@"
+    run_rest "$list.rest.all" --mutate-all "$@"
     exit "$worst"
     ;;
   dry)

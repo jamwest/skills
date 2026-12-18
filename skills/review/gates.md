@@ -71,9 +71,15 @@ gates.sh <crap|dry|mutate> [--since <ref>] [-- <tool args>...]
   `cargo test` in the nearest `Cargo.toml`, so a file that is only tested from another crate
   reads as all survivors. Pass `-- --test-command "cargo test --workspace --locked"`. Rust
   coverage needs `cargo-llvm-cov`, which the install script adds when `cargo` is on PATH.
-- **A killed mutant is not re-run when only the tests change.** The snapshot in `.metrics/mutate`
-  keys on the function's text. After weakening or deleting a test, add `-- --mutate-all`, or the
-  report still says KILLED.
+- **A file whose tests changed gets every mutant re-run.** mutator's snapshot in
+  `.metrics/mutate` keys on the function's text, so a mutant killed before would stay KILLED
+  after its test is weakened or deleted. `mutate --since` adds `--mutate-all` for a changed file
+  when its sibling test (`foo.test.*`, `foo.spec.*`, `foo_test.*`, `test_foo.*`, `__tests__/foo.*`)
+  changed or was deleted since the ref, or when the diff touches a Rust file's `#[cfg(test)]`
+  part. A changed test that matches no changed file (a `tests/` directory, a shared helper)
+  re-runs every changed file in its package or crate. Each prints
+  `gates: killed mutants re-run for <file>: tests changed (<which>)`. Other files keep the
+  differential run. Without `--since` nothing is forced: add `-- --mutate-all` yourself.
 - **A result is a candidate.** A duplicate pair can be two things that only look alike. A survivor
   can be an equivalent mutant (the change makes no observable difference). Read the code before
   acting, and say which you dismissed and why.
