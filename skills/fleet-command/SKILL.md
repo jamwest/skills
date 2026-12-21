@@ -129,7 +129,14 @@ For each subtask in the current layer, up to the concurrency cap at a time:
    when it could have checked. Do the same for every worktree this skill makes, including
    any merge built for step 7.
 
-   Then install dependencies in the worktree exactly as the lockfile says (`npm ci`,
+   Then check the worktree's dependencies. A user-level hook may already have cloned each
+   dependency folder (`node_modules`) from the main working copy, as an APFS copy-on-write
+   clone that takes almost no disk. If every dependency folder the main working copy has is
+   present in the worktree, and every lockfile is identical to the main working copy's
+   (`cmp`), keep the clone and install nothing. `npm ci` deletes the folder first, so it
+   throws the clone away.
+
+   Otherwise install dependencies in the worktree exactly as the lockfile says (`npm ci`,
    `pnpm install --frozen-lockfile`, `uv sync --locked`…). Not `npm install`: it can resolve
    newer versions than the lockfile, and restoring the lockfile afterwards doesn't undo what
    it installed, so tests fail for reasons unrelated to the change. Without
