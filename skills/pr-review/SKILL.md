@@ -69,6 +69,15 @@ Run all of these, even when the user gave concerns:
   - new copies of a rule that already lives in another module
 
   When you find one, name the seam: what splits from what, and what each caller then composes. Ask for it as its own `refactor` commit before the feature commit, and mark it **blocking**. The point is to teach how to build for the next caller, not just to approve this one. Leave it non-blocking only when the module has exactly one caller and no second one is planned.
+- **Rethink the approach: is each fix a new rule for the same gap?** Run this on every review, and always on a re-review. A PR can pass each round of review and still be on the wrong approach, when every fix adds a rule for the case a reviewer found and the next round finds another. Look for these signs:
+  - two or more fix commits on the same function since the last review (`git log -L` or `git log -- <file>` since the reviewed head)
+  - review threads that go "resolved, but one gap remains", round after round
+  - a list of known limits in the PR description that grows with each push
+  - code that rebuilds information an earlier step threw away, such as searching the input for free text a model or caller wrote, when that step could have returned an id, a position or a structured field
+  - code that reads meaning with patterns, such as negation, sentence ends or headings in free text
+  - a new gap you can find with a few probes after several fix rounds
+
+  When the first three signs show up together with either of the next two, stop judging the rules one by one. Ask who held the information first, and whether they could hand it over directly. Name the other approach: what produces the information, what code it lets the author delete, and what switching costs now compared with after merge or after a second PR builds on it. Give the evidence: the count of fix commits, and a probe that still fails. Mark it **blocking** when the gaps fail silently in a critical area (the critical areas from step 1b, or clinical safety, permissions or patient data), or when nothing that depends on it has shipped yet. Otherwise make it a non-blocking `thought`. A known limit that the PR description records does not exempt this check: a growing list of limits is one of the signs.
 - **Brittle and useless tests.** For each test file the diff adds or changes, apply [/brittle-tests](../brittle-tests/SKILL.md) to the added tests. Flag a test that:
   - only restates a literal value the code or stylesheet already states (a CSS token, a colour, a radius, a class name, a copy string) with no behaviour behind it
   - asserts a call order, mock call count or internal function shape instead of what the user sees or what the function returns
@@ -85,7 +94,7 @@ Run all of these, even when the user gave concerns:
 
   Put all the removals in one comment, anchored on the first one, and list the others by function name and file.
 - **Existing comments.** Don't repeat a point a bot or reviewer already made. If you have something to add, reply in their thread. If a commit seems to fix an existing comment, say whether you checked it. Don't post that you agree with a thread that is already settled ("confirms the bot on X"). Tell the user in the summary instead.
-- **Already in the description.** Don't raise a point the PR description already records as a known defect, a step after deploy, or something left with a reason. Comment only when you disagree with the reason, and say why.
+- **Already in the description.** Don't raise a point the PR description already records as a known defect, a step after deploy, or something left with a reason. Comment only when you disagree with the reason, and say why. The exception is a list of limits that keeps growing: see "Rethink the approach".
 
 ### 3b. Filter before drafting
 
@@ -106,7 +115,7 @@ Reply in this shape:
 - A short opening line on whether the user's concerns hold, then one paragraph on what the PR does and what it doesn't wire up yet.
 - One subsection per concern: the verdict, then the evidence. Use a table when you compare "PR does" with "should use".
 - **Make it work:** ✅, ⚠️ or ❌. Is the logic correct and tested? Is it reachable yet? Which external sign-offs are still open?
-- **Make it right:** ✅ or ❌. A numbered list of design problems, worst first. Lead with any look-back finding.
+- **Make it right:** ✅ or ❌. A numbered list of design problems, worst first. Lead with any rethink-the-approach finding, then any look-back finding.
 - **Make it fast:** n/a unless there is a stated performance requirement or an obvious hotspot. One line either way.
 - **Verdict:** approve, approve with comments, or request changes, and the points it depends on.
 
