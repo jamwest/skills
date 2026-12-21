@@ -32,6 +32,8 @@ For each open thread, read the whole comment, then the code, doc or line it cite
 
 Sort each thread with [review-asks.md](../pr-review/review-asks.md): blocking, take it, decline, follow-up ticket or nit. Answer its three questions for every thread that is not blocking, before you pick the class. A confirmed claim still has to be worth fixing. A refuted claim is not a class. It gets a reply with the evidence. When two reviewers ask for the same thing, sort it once and reply on both threads.
 
+Before you plan a fix, check whether it would be a new rule for the same gap. Run `git log` on the function the fix touches. If this PR already has two or more fix commits on it from earlier review rounds, and this fix adds another special case, don't plan a third rule yet. Ask who held the information first, and whether they could hand it over directly (an id, a position, a structured field from the model or caller), so the rules can be deleted. Put that option in the triage next to the rule-by-rule fix, with what each costs, and let the user choose in step 5. Do the same when the fix would add a line to a list of known limits in the PR description.
+
 ### 4. List the ripple of each fix
 
 For each fix, list every place that states the behaviour or name it changes, so they all change in the same commit:
