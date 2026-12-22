@@ -189,3 +189,19 @@ usually a sharper Plan line in this file. When it traces to nothing here, it may
   renders it and flag one where the words are false. For a value rendered from the router location
   (path, search, history state), start a navigation to a slow page and flag a screen that changes
   before the next page shows.
+
+## (m) New case, old readers
+
+- **Plan:** does the subtask add a new case of something that already exists: a state, kind,
+  role, category, actor or channel? For each one, ask what a reader that doesn't know about it
+  does. Grep the readers of the existing concept (every `status = 'active'`, every
+  `actor.type === …`, every filter on the category). If an unaware reader treats the new case as
+  an old one, and that is wrong, choose a model where unaware readers are safe: a new status or
+  enum value, not a side field next to the old one; an allowlist, not a denylist; one shared check,
+  not a check in each reader. A new case is fine when every reader's default is already right.
+- **Review:** for each new case the diff adds, grep the readers of the concept it extends. Count
+  how many the diff patches (the same `isNull(x)` or `!x` guard added in several places is the
+  sign) and how many it misses. Flag a missed reader with its file:line and what it now does wrong.
+  When the right behaviour depends on every reader remembering the new guard, report the model as
+  the finding: name the model where unaware readers are safe, and the guards it lets the author
+  delete. Report one finding for the model, with the missed readers listed under it.
