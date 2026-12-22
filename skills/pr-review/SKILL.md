@@ -69,6 +69,12 @@ Run all of these, even when the user gave concerns:
   - new copies of a rule that already lives in another module
 
   When you find one, name the seam: what splits from what, and what each caller then composes. Ask for it as its own `refactor` commit before the feature commit, and mark it **blocking**. The point is to teach how to build for the next caller, not just to approve this one. Leave it non-blocking only when the module has exactly one caller and no second one is planned.
+- **New case, old readers: is a reader that doesn't know about it safe?** Run this on every review. When the PR adds a new case of something that already exists (a state, kind, role, category, actor or channel), ask what a reader that doesn't know about it does. Apply item (m) of [change-checklist.md](../review/change-checklist.md). Grep the readers of the existing concept, and count how many the PR patches and how many it misses. Signs:
+  - the same guard added in several places (`isNull(x)`, `!x`, `!== "new"`)
+  - a sibling reader of the same status, kind or role without that guard
+  - notes in the PR description about edge cases of the new case ("moving the date does not clear it")
+
+  If any reader is missed, or the right behaviour depends on each reader remembering the guard, ask for a model where unaware readers are safe: a new status or enum value instead of a side field, an allowlist instead of a denylist, one shared check instead of one per reader. Name the guards it lets the author delete. Post one comment on the model, with the missed readers listed in it, not one comment per reader. Mark it **blocking** when a missed reader is in a critical area (step 1b, clinical safety, permissions or patient data), or when nothing builds on it yet. A new case is fine when every reader's default is already right.
 - **Rethink the approach: is each fix a new rule for the same gap?** Run this on every review, and always on a re-review. A PR can pass each round of review and still be on the wrong approach, when every fix adds a rule for the case a reviewer found and the next round finds another. Look for these signs:
   - two or more fix commits on the same function since the last review (`git log -L` or `git log -- <file>` since the reviewed head)
   - review threads that go "resolved, but one gap remains", round after round
@@ -77,7 +83,7 @@ Run all of these, even when the user gave concerns:
   - code that reads meaning with patterns, such as negation, sentence ends or headings in free text
   - a new gap you can find with a few probes after several fix rounds
 
-  When the first three signs show up together with either of the next two, stop judging the rules one by one. Ask who held the information first, and whether they could hand it over directly. Name the other approach: what produces the information, what code it lets the author delete, and what switching costs now compared with after merge or after a second PR builds on it. Give the evidence: the count of fix commits, and a probe that still fails. Mark it **blocking** when the gaps fail silently in a critical area (the critical areas from step 1b, or clinical safety, permissions or patient data), or when nothing that depends on it has shipped yet. Otherwise make it a non-blocking `thought`. A known limit that the PR description records does not exempt this check: a growing list of limits is one of the signs.
+  When the first three signs show up together with either of the next two, stop judging the rules one by one. On a first review there are no fix rounds yet, so one sign is enough: two or more sibling paths that miss the same new rule. Treat that the same way. Ask who held the information first, and whether they could hand it over directly. Name the other approach: what produces the information, what code it lets the author delete, and what switching costs now compared with after merge or after a second PR builds on it. Give the evidence: the count of fix commits, and a probe that still fails. Mark it **blocking** when the gaps fail silently in a critical area (the critical areas from step 1b, or clinical safety, permissions or patient data), or when nothing that depends on it has shipped yet. Otherwise make it a non-blocking `thought`. A known limit that the PR description records does not exempt this check: a growing list of limits is one of the signs.
 - **Brittle and useless tests.** For each test file the diff adds or changes, apply [/brittle-tests](../brittle-tests/SKILL.md) to the added tests. Flag a test that:
   - only restates a literal value the code or stylesheet already states (a CSS token, a colour, a radius, a class name, a copy string) with no behaviour behind it
   - asserts a call order, mock call count or internal function shape instead of what the user sees or what the function returns
@@ -98,7 +104,9 @@ Run all of these, even when the user gave concerns:
 
 ### 3b. Filter before drafting
 
-Drop a finding, or keep it for the user's summary only, when:
+First, group the findings by cause. When three or more findings share one cause (the same missed guard, the same model, the same lost information), replace them with one finding on the cause and list the symptoms in it. Ask what change to the cause would fix them all. If you can't name one, keep them separate.
+
+Then drop a finding, or keep it for the user's summary only, when:
 
 - **It asks for a test that cannot fail for the right reason.** Don't ask for a test that something is absent ("nothing adds a manifest link"), or for CSS-only behaviour a test runner cannot see (media queries, layout). Apply the rules in [/brittle-tests](../brittle-tests/SKILL.md). Ask for a test only when it would go red if the behaviour broke, and name that behaviour. When a test is missing because there is no harness, suggest moving the decision into a unit that has tests (see [/implement tests.md](../implement/tests.md)), not building a harness.
 - **It can only be checked after deploy.** A check that needs a real browser or a deployed environment is not a finding against the PR. Check that the description or a named ticket records it as a step after deploy. Comment only if nothing does.
