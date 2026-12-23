@@ -44,6 +44,15 @@ Set only the status the user chose in step 6:
 ```sh
 atlassian-cli bb pr approve <repo> <id>
 atlassian-cli bb pr unapprove <repo> <id>
-atlassian-cli bb api -X post /2.0/repositories/<workspace>/<repo>/pullrequests/<id>/request-changes     # no typed command for this
-atlassian-cli bb api -X delete /2.0/repositories/<workspace>/<repo>/pullrequests/<id>/request-changes   # undo it
+atlassian-cli bb api -X post /2.0/repositories/<workspace>/<repo>/pullrequests/<id>/request-changes             # no typed command for this
+atlassian-cli bb api -X delete --force /2.0/repositories/<workspace>/<repo>/pullrequests/<id>/request-changes   # undo it
+```
+
+A reviewer has one status. Approving replaces an earlier request for changes, so don't clear it first. Clear it only when the user chose "just post the comments" on a PR where they had requested changes. `api -X delete` refuses to run without `--force`.
+
+After setting it, check that it took:
+
+```sh
+atlassian-cli bb api /2.0/repositories/<workspace>/<repo>/pullrequests/<id> -f json \
+  | python3 -c 'import json,sys; [print(p["user"]["display_name"], p.get("state")) for p in json.load(sys.stdin)["participants"] if p.get("state")]'
 ```
